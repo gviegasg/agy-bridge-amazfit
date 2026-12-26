@@ -134,7 +134,23 @@ Page(
         text: "Conectando ao PC via Zepp",
       });
 
-      // Linha de decisao rapida (Confirmar / Cancelar)
+      // Linha de decisao rapida (Confirmar / Cancelar) — exibida apenas quando ha pendencia
+      this.state.widgets.noPendingBg = createWidget(widget.FILL_RECT, {
+        ...L.decisionBand,
+        radius: L.radius.primary,
+        color: 0x0f172a,
+      });
+
+      this.state.widgets.noPendingLabel = createWidget(widget.TEXT, {
+        ...L.decisionBand,
+        color: COLORS.TEXT_SUBTLE,
+        text_size: L.fonts.secondaryBtn,
+        align_h: align.CENTER_H,
+        align_v: align.CENTER_V,
+        text_style: text_style.ELLIPSIS,
+        text: "Não há pendências",
+      });
+
       this.state.widgets.confirmBtn = createWidget(widget.BUTTON, {
         ...L.confirmBtn,
         radius: L.radius.primary,
@@ -146,7 +162,7 @@ Page(
         click_func: () => this.sendCommand(ACTIONS.CONFIRM),
       });
 
-      createWidget(widget.BUTTON, {
+      this.state.widgets.cancelBtn = createWidget(widget.BUTTON, {
         ...L.cancelBtn,
         radius: L.radius.primary,
         normal_color: COLORS.RED,
@@ -156,6 +172,8 @@ Page(
         text: "Cancelar",
         click_func: () => this.sendCommand(ACTIONS.CANCEL),
       });
+
+      this.setDecisionButtonsVisible(false);
 
       // Botao de atualizacao manual
       createWidget(widget.BUTTON, {
@@ -264,6 +282,22 @@ Page(
       }
     },
 
+    setDecisionButtonsVisible(hasPending) {
+      const showButtons = Boolean(hasPending);
+      if (this.state.widgets.confirmBtn) {
+        this.state.widgets.confirmBtn.setProperty(prop.VISIBLE, showButtons);
+      }
+      if (this.state.widgets.cancelBtn) {
+        this.state.widgets.cancelBtn.setProperty(prop.VISIBLE, showButtons);
+      }
+      if (this.state.widgets.noPendingBg) {
+        this.state.widgets.noPendingBg.setProperty(prop.VISIBLE, !showButtons);
+      }
+      if (this.state.widgets.noPendingLabel) {
+        this.state.widgets.noPendingLabel.setProperty(prop.VISIBLE, !showButtons);
+      }
+    },
+
     setBadge(text, color) {
       const L = this.state.layout;
       if (!this.state.widgets.connBadge) return;
@@ -295,6 +329,7 @@ Page(
       }
       this.state.activeApproval = active;
       this.state.activeApprovalId = nextId;
+      this.setDecisionButtonsVisible(Boolean(active));
 
       if (statusData.paused) {
         this.setBadge("● PAUSADO", COLORS.AMBER);
@@ -312,7 +347,7 @@ Page(
           ? `Proximo: ${active.title}`
           : statusData.paused
           ? "Bridge em pausa"
-          : "Nenhuma pendencia";
+          : "Aguardando solicitacoes";
         this.setCard(overrideHeadline, sub, overrideColor || COLORS.GREEN_LIGHT);
         return;
       }
@@ -329,8 +364,7 @@ Page(
         return;
       }
 
-      const stats = statusData.stats || {};
-      const subText = `OK: ${stats.confirmed_total || 0}  •  Canc: ${stats.cancelled_total || 0}`;
+      const subText = statusData.paused ? "Bridge em pausa" : "Aguardando solicitacoes";
       this.setCard(
         statusData.message || "Antigravity pronto",
         subText,
@@ -393,6 +427,12 @@ Page(
 
     sendCommand(action) {
       if (this.state.busy) return;
+      if (
+        (action === ACTIONS.CONFIRM || action === ACTIONS.CANCEL) &&
+        !this.state.activeApprovalId
+      ) {
+        return;
+      }
 
       // Protecao contra toque acidental: acoes criticas exigem 2 toques em ate 4s
       if (action === ACTIONS.CONFIRM && this.state.activeApproval && this.state.activeApproval.critical) {

@@ -5,8 +5,8 @@
     "appName": "AGY Bridge",
     "appType": "app",
     "version": {
-      "code": 7,
-      "name": "1.2.3"
+      "code": 11,
+      "name": "1.3.3"
     },
     "icon": "icon.png",
     "vender": "local",
@@ -38,6 +38,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [
@@ -62,6 +87,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [
@@ -85,6 +135,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [
@@ -112,6 +187,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [
@@ -138,6 +238,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [
@@ -167,6 +292,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [
@@ -199,6 +349,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [
@@ -223,6 +398,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [
@@ -259,6 +459,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [
@@ -284,6 +509,31 @@
         },
         "setting": {
           "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "name": "AGY Bridge",
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
         }
       },
       "platforms": [

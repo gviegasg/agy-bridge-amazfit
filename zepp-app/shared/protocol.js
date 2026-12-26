@@ -4,9 +4,10 @@
  * Mantido sem dependencias especificas do Zepp OS para ser testavel no Node.js.
  */
 
+export const APP_ID = 1009999;
 export const APP_NAME = "AGY Bridge";
-export const APP_VERSION = "1.2.3";
-export const APP_DEVELOPER = "gviegasg & Antigravity";
+export const APP_VERSION = "1.3.3";
+export const APP_DEVELOPER = "gviegasg";
 
 export const DEFAULT_SERVER_URL = "http://192.168.1.100:8765";
 export const DEFAULT_TOKEN = "dev-token-123";

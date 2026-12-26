@@ -99,6 +99,31 @@ function validateManifestAndAssets() {
     assert.ok(fs.existsSync(path.join(zeppDir, `${target.module["app-side"].path}.js`)), "app-side ausente");
     assert.ok(fs.existsSync(path.join(zeppDir, `${target.module.setting.path}.js`)), "setting ausente");
 
+    const appWidget = target.module["app-widget"];
+    assert.ok(appWidget && Array.isArray(appWidget.widgets) && appWidget.widgets.length >= 1, `app-widget ausente em ${targetName}`);
+    for (const w of appWidget.widgets) {
+      assert.equal(typeof w, "object", `app-widget em ${targetName} deve conter objetos { name, path, icon, runtime }`);
+      assert.ok(w.name && w.path && w.icon, `app-widget em ${targetName} deve definir name, path e icon`);
+      assert.equal(w.runtime && w.runtime.type, "js", `app-widget em ${targetName} deve declarar runtime.type = "js"`);
+      assert.ok(fs.existsSync(path.join(zeppDir, `${w.path}.js`)), `app-widget ausente: ${w.path}.js`);
+      assert.ok(fs.existsSync(path.join(zeppDir, "assets", targetName, w.icon)), `icone de app-widget ausente em ${targetName}: ${w.icon}`);
+    }
+
+    const secWidget = target.module["secondary-widget"];
+    assert.ok(secWidget && Array.isArray(secWidget.widgets) && secWidget.widgets.length >= 1, `secondary-widget ausente em ${targetName}`);
+    for (const w of secWidget.widgets) {
+      assert.equal(typeof w, "object", `secondary-widget em ${targetName} deve conter objetos`);
+      assert.ok(w.name && w.path && w.icon && w.preview, `secondary-widget em ${targetName} deve definir name, path, icon e preview`);
+      assert.equal(w.runtime && w.runtime.type, "js", `secondary-widget em ${targetName} deve declarar runtime.type = "js"`);
+      assert.ok(fs.existsSync(path.join(zeppDir, `${w.path}.js`)), `secondary-widget ausente: ${w.path}.js`);
+      const previewBase = w.preview.replace(/\.png$/i, "");
+      const localizedPreview = `${previewBase}_${manifest.defaultLanguage}.png`;
+      assert.ok(
+        fs.existsSync(path.join(zeppDir, "assets", targetName, localizedPreview)),
+        `preview localizado ausente em ${targetName}: ${localizedPreview}`
+      );
+    }
+
     // Verifica icone PNG 248x248 para cada target (requisito oficial do Zepp OS Design Guide)
     const iconPath = path.join(zeppDir, "assets", targetName, manifest.app.icon || "icon.png");
     assert.ok(fs.existsSync(iconPath), `Icone ausente para ${targetName}: ${iconPath}`);
@@ -199,6 +224,20 @@ async function testResponsiveLayouts() {
       assertBoxInBounds(box, profile, `home.${label}`);
     }
     assertNoOverlap(homeBoxes, profile, "home");
+    assertBoxInBounds(home.decisionBand, profile, "home.decisionBand");
+    assertNoOverlap(
+      [
+        ["connBadge", home.connBadge],
+        ...(home.syncClock ? [["syncClock", home.syncClock]] : []),
+        ["card", home.card],
+        ["decisionBand", home.decisionBand],
+        ["refreshBtn", home.refreshBtn],
+        ["actionsBtn", home.actionsBtn],
+        ["historyBtn", home.historyBtn],
+      ],
+      profile,
+      "home.idle"
+    );
 
     // 2. Actions
     const actions = layout.computeActionsLayout(profile);
@@ -252,6 +291,27 @@ async function testResponsiveLayouts() {
       assertBoxInBounds(box, profile, `history.${label}`);
     }
     assertNoOverlap(historyBoxes, profile, "history");
+
+    // 4. Secondary Widget (Quick Tile)
+    const sw = layout.computeWidgetLayout(profile);
+    const swBoxes = [
+      ["title", sw.title],
+      ["card", sw.card],
+      ["openBtn", sw.openBtn],
+      ["actionsBtn", sw.actionsBtn],
+    ];
+    for (const [label, box] of swBoxes) {
+      assertBoxInBounds(box, profile, `widget.${label}`);
+    }
+    assertNoOverlap(swBoxes, profile, "widget");
+    const swInner = [
+      ["badgeText", sw.badgeText],
+      ["subText", sw.subText],
+    ];
+    for (const [label, box] of swInner) {
+      assertBoxInBounds(box, profile, `widget.${label}`);
+    }
+    assertNoOverlap(swInner, profile, "widget.inner");
   }
 
   console.log(

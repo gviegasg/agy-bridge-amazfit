@@ -127,6 +127,7 @@ export function computeHomeLayout(rawDevice) {
       },
       confirmBtn,
       cancelBtn,
+      decisionBand,
       refreshBtn,
       actionsBtn,
       historyBtn,
@@ -183,6 +184,7 @@ export function computeHomeLayout(rawDevice) {
     },
     confirmBtn,
     cancelBtn,
+    decisionBand,
     refreshBtn,
     actionsBtn,
     historyBtn,
@@ -348,6 +350,70 @@ export function computeAboutLayout(rawDevice) {
       h: devValueH,
     },
     backBtn,
+  };
+}
+
+export function computeWidgetLayout(rawDevice) {
+  const p = normalizeDeviceProfile(rawDevice);
+  const { width: W, height: H, isRound } = p;
+
+  if (isRound) {
+    const D = Math.min(W, H);
+    const title = safeBand(p, D * 0.11, D * 0.09);
+    const card = safeBand(p, D * 0.225, D * 0.285);
+    const padX = Math.max(12, Math.round(D * 0.032));
+    const padY = Math.max(8, Math.round(D * 0.024));
+    const innerW = card.w - padX * 2;
+    const innerH = card.h - padY * 2;
+    const badgeH = Math.round(innerH * 0.44);
+    const openBtn = safeBand(p, D * 0.545, D * 0.145);
+    const actionsBtn = safeBand(p, D * 0.715, D * 0.125);
+
+    return {
+      profile: p,
+      radius: Math.round(D * 0.044),
+      fonts: {
+        title: scaleFont(24, D, 466, 17),
+        badge: scaleFont(26, D, 466, 19),
+        sub: scaleFont(18, D, 466, 14),
+        primaryBtn: scaleFont(22, D, 466, 16),
+        secondaryBtn: scaleFont(19, D, 466, 14),
+      },
+      title,
+      card,
+      badgeText: { x: card.x + padX, y: card.y + padY, w: innerW, h: badgeH },
+      subText: { x: card.x + padX, y: card.y + padY + badgeH, w: innerW, h: innerH - badgeH },
+      openBtn,
+      actionsBtn,
+    };
+  }
+
+  const title = safeBand(p, H * 0.08, H * 0.095);
+  const card = safeBand(p, H * 0.21, H * 0.30);
+  const padX = Math.max(12, Math.round(W * 0.04));
+  const padY = Math.max(10, Math.round(H * 0.026));
+  const innerW = card.w - padX * 2;
+  const innerH = card.h - padY * 2;
+  const badgeH = Math.round(innerH * 0.46);
+  const openBtn = safeBand(p, H * 0.555, H * 0.16);
+  const actionsBtn = safeBand(p, H * 0.745, H * 0.135);
+
+  return {
+    profile: p,
+    radius: Math.round(W * 0.05),
+    fonts: {
+      title: scaleFont(24, W, 390, 18),
+      badge: scaleFont(26, W, 390, 20),
+      sub: scaleFont(19, W, 390, 14),
+      primaryBtn: scaleFont(23, W, 390, 17),
+      secondaryBtn: scaleFont(20, W, 390, 15),
+    },
+    title,
+    card,
+    badgeText: { x: card.x + padX, y: card.y + padY, w: innerW, h: badgeH },
+    subText: { x: card.x + padX, y: card.y + padY + badgeH, w: innerW, h: innerH - badgeH },
+    openBtn,
+    actionsBtn,
   };
 }
 

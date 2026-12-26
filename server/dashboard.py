@@ -534,9 +534,12 @@ def render_dashboard_html(
               <div class="w-card-sub" id="wStatusDetail">Toque em Atualizar ou envie um pedido</div>
             </div>
             <div class="w-btns">
-              <div class="w-row">
+              <div id="wDecisionRow" class="w-row" style="display:none">
                 <button id="wConfirmBtn" class="w-btn green" onclick="watchCommand('confirm')">Confirmar</button>
-                <button class="w-btn red" onclick="watchCommand('cancel')">Cancelar</button>
+                <button id="wCancelBtn" class="w-btn red" onclick="watchCommand('cancel')">Cancelar</button>
+              </div>
+              <div id="wNoPendingBox" style="background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:10px;text-align:center;color:#94a3b8;font-size:13px;font-weight:600">
+                Não há pendências
               </div>
               <button class="w-btn" onclick="watchRefresh()">Atualizar Status</button>
             </div>
@@ -690,6 +693,12 @@ def render_dashboard_html(
       document.getElementById('wConnBadge').textContent = st.paused ? '● PAUSADO' : '● ONLINE';
       document.getElementById('wConnBadge').style.color = st.paused ? '#fbbf24' : '#4ade80';
 
+      const hasPending = Boolean(st.active_approval);
+      const decRow = document.getElementById('wDecisionRow');
+      const noPend = document.getElementById('wNoPendingBox');
+      if (decRow) decRow.style.display = hasPending ? 'grid' : 'none';
+      if (noPend) noPend.style.display = hasPending ? 'none' : 'block';
+
       if (st.active_approval) {{
         const ap = st.active_approval;
         document.getElementById('wStatusTitle').textContent = (ap.critical ? '[CRÍTICO] ' : '') + ap.title;
@@ -698,7 +707,7 @@ def render_dashboard_html(
       }} else {{
         document.getElementById('wStatusTitle').textContent = st.message || 'Antigravity pronto';
         document.getElementById('wStatusDetail').textContent =
-          'Confirmadas: ' + (st.stats?.confirmed_total || 0) + ' • Canceladas: ' + (st.stats?.cancelled_total || 0);
+          st.paused ? 'Bridge em pausa' : 'Aguardando solicitações';
       }}
     }}
 

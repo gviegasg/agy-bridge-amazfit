@@ -35,7 +35,7 @@ from server.security import (
 )
 from server.state import BridgeState
 
-BRIDGE_VERSION = "1.2.3"
+BRIDGE_VERSION = "1.3.3"
 
 logger = logging.getLogger("agy_bridge")
 

@@ -169,6 +169,15 @@ Expansão do Mini Program (`zepp-app/`) e do Simulador Web para suportar automat
 - [x] **Tarefa 26 — Serviço `systemd --user` e Lançamento Git do MVP (`deploy/agy-bridge.service`, `scripts/install_service.sh`)**
   Criar unit file versionado para inicialização automática do `bridge_server.py`, script instalador, inicializar repositório Git e criar commit inicial do MVP `v1.2.3`.
 
+---
+
+## 10. Fase 7 — Evolução Pós-MVP (`v1.3.3`)
+
+- [x] **Tarefa 27 — Atalho Rápido / Quick Tile (`zepp-app/app-widget/index.js`, `zepp-app/secondary-widget/index.js`, `zepp-app/app.json`)**
+  Adicionar Cartão de Atalho (`app-widget`) e Widget de tela cheia (`secondary-widget` com `preview_pt-BR.png` nos 10 targets) com `runtime: { type: "js" }` para acesso direto ao status e ações pela tela inicial do relógio.
+- [x] **Tarefa 28 — Tela Principal Limpa no Estado Ocioso e Créditos (`zepp-app/page/index.js`, `zepp-app/shared/layout.js`, `zepp-app/shared/protocol.js`, `server/dashboard.py`)**
+  Ocultar botões Confirmar/Cancelar quando não houver pendências (exibindo `"Não há pendências"` no lugar), remover contagem de confirmações/cancelamentos da tela principal e atualizar `APP_DEVELOPER` para `"gviegasg"` na seção **Sobre**.
+
 
 
 

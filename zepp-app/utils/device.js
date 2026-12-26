@@ -6,6 +6,7 @@ import {
   computeActionsLayout,
   computeHistoryLayout,
   computeHomeLayout,
+  computeWidgetLayout,
   normalizeDeviceProfile,
 } from "../shared/layout.js";
 
@@ -53,4 +54,8 @@ export function getHistoryLayout() {
 
 export function getAboutLayout() {
   return computeAboutLayout(getWatchProfile());
+}
+
+export function getWidgetLayout() {
+  return computeWidgetLayout(getWatchProfile());
 }
