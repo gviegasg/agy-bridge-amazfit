@@ -1,0 +1,21 @@
+# Segredos e estado local do Bridge
+.env
+bridge_state.json
+bridge_state.json.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# Node / Zepp OS (Zeus CLI)
+node_modules/
+zepp-app/node_modules/
+zepp-app/dist/
+*.zab
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db

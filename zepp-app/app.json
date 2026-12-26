@@ -1,0 +1,305 @@
+{
+  "configVersion": "v2",
+  "app": {
+    "appId": 1009999,
+    "appName": "AGY Bridge",
+    "appType": "app",
+    "version": {
+      "code": 7,
+      "name": "1.2.3"
+    },
+    "icon": "icon.png",
+    "vender": "local",
+    "description": "Aprovacoes, comandos rapidos e status do Antigravity para smartwatches Zepp OS (quadrados e redondos)"
+  },
+  "permissions": [
+    "data:os.device.info"
+  ],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "2.0.0",
+      "target": "3.0.0",
+      "minVersion": "2.0.0"
+    }
+  },
+  "targets": {
+    "gts-4": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "gts4-cn", "deviceSource": 7995648 },
+        { "name": "gts4-global", "deviceSource": 7995649 },
+        { "name": "cheetah-square", "deviceSource": 8257793 }
+      ],
+      "designWidth": 390
+    },
+    "square-390-apollo": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "active-cn", "deviceSource": 8323328 },
+        { "name": "active-global", "deviceSource": 8323329 }
+      ],
+      "designWidth": 390
+    },
+    "square-390-zps": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "active2-square-cn", "deviceSource": 10223872 },
+        { "name": "active2-square-global", "deviceSource": 10223873 },
+        { "name": "active2-square-alt", "deviceSource": 10223875 },
+        { "name": "bip6-cn", "deviceSource": 9765120 },
+        { "name": "bip6-global", "deviceSource": 9765121 },
+        { "name": "bip6-alt", "deviceSource": 10158337 }
+      ],
+      "designWidth": 390
+    },
+    "square-320": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "bip5-cn", "deviceSource": 8454400 },
+        { "name": "bip5-global", "deviceSource": 8454401 },
+        { "name": "bip5-unity-1", "deviceSource": 8782081 },
+        { "name": "bip5-unity-2", "deviceSource": 8782088 },
+        { "name": "bip5-unity-3", "deviceSource": 8782089 }
+      ],
+      "designWidth": 320
+    },
+    "round-480-nxp": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "balance-cn", "deviceSource": 8519936 },
+        { "name": "balance-global", "deviceSource": 8519937 },
+        { "name": "balance-alt", "deviceSource": 8519939 },
+        { "name": "cheetah-pro-cn", "deviceSource": 8126720 },
+        { "name": "cheetah-pro-global", "deviceSource": 8126721 },
+        { "name": "trex3-cn", "deviceSource": 8716544 },
+        { "name": "trex3-global", "deviceSource": 8716545 },
+        { "name": "trex3-alt", "deviceSource": 8716547 }
+      ],
+      "designWidth": 480
+    },
+    "round-480-zps": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "balance2-cn", "deviceSource": 9568512 },
+        { "name": "balance2-global", "deviceSource": 9568513 },
+        { "name": "balance2-alt", "deviceSource": 9568515 },
+        { "name": "trex3-pro-48-cn", "deviceSource": 10551552 },
+        { "name": "trex3-pro-48-global", "deviceSource": 10551553 },
+        { "name": "trex3-pro-48-alt", "deviceSource": 10551555 },
+        { "name": "active-max-global", "deviceSource": 10813697 },
+        { "name": "active-max-alt", "deviceSource": 10813699 },
+        { "name": "trex-ultra2-cn", "deviceSource": 10879232 },
+        { "name": "trex-ultra2-global", "deviceSource": 10879233 },
+        { "name": "trex-ultra2-alt", "deviceSource": 10879235 }
+      ],
+      "designWidth": 480
+    },
+    "round-466-nxp": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "gtr4-cn", "deviceSource": 7930112 },
+        { "name": "gtr4-global", "deviceSource": 7930113 },
+        { "name": "gtr4-alt", "deviceSource": 7864577 }
+      ],
+      "designWidth": 466
+    },
+    "round-466-zps": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "active2-round-1", "deviceSource": 8913152 },
+        { "name": "active2-round-2", "deviceSource": 8913153 },
+        { "name": "active2-round-3", "deviceSource": 8913155 },
+        { "name": "active2-round-4", "deviceSource": 8913159 },
+        { "name": "active2-round-5", "deviceSource": 10092800 },
+        { "name": "active2-round-6", "deviceSource": 10092801 },
+        { "name": "active2-round-7", "deviceSource": 10092803 },
+        { "name": "active2-round-8", "deviceSource": 10092807 },
+        { "name": "trex3-pro-44-cn", "deviceSource": 10682624 },
+        { "name": "trex3-pro-44-global", "deviceSource": 10682625 },
+        { "name": "trex3-pro-44-alt", "deviceSource": 10682627 },
+        { "name": "active3-premium-1", "deviceSource": 10944768 },
+        { "name": "active3-premium-2", "deviceSource": 10944769 },
+        { "name": "active3-premium-3", "deviceSource": 10944771 },
+        { "name": "active3-premium-4", "deviceSource": 10948867 }
+      ],
+      "designWidth": 466
+    },
+    "round-454": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "cheetah-round-cn", "deviceSource": 8192256 },
+        { "name": "cheetah-round-global", "deviceSource": 8192257 },
+        { "name": "trex-ultra-cn", "deviceSource": 6553856 },
+        { "name": "trex-ultra-global", "deviceSource": 6553857 }
+      ],
+      "designWidth": 454
+    },
+    "round-360": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/index",
+            "page/actions",
+            "page/history",
+            "page/about"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        { "name": "active-edge-cn", "deviceSource": 8388864 },
+        { "name": "active-edge-global", "deviceSource": 8388865 }
+      ],
+      "designWidth": 360
+    }
+  },
+  "i18n": {
+    "pt-BR": {
+      "appName": "AGY Bridge"
+    },
+    "en-US": {
+      "appName": "AGY Bridge"
+    }
+  },
+  "defaultLanguage": "pt-BR"
+}

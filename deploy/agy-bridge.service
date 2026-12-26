@@ -1,0 +1,15 @@
+[Unit]
+Description=AGY Bridge Server (Amazfit / Zepp OS)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/gviegasg/Documentos/Projeto Amazfit Antigravity
+ExecStart=/usr/bin/python3 "/home/gviegasg/Documentos/Projeto Amazfit Antigravity/server/bridge_server.py"
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

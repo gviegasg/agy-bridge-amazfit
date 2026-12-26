@@ -1,0 +1,20 @@
+{
+  "name": "agy-bridge-zeppos",
+  "version": "1.2.1",
+  "private": true,
+  "description": "Mini Program Zepp OS multi-dispositivo (21 modelos Amazfit) integrado ao Antigravity Bridge",
+  "zeppos": true,
+  "scripts": {
+    "build": "zeus build",
+    "build:gts4": "zeus build --target gts-4",
+    "preview": "zeus preview",
+    "preview:gts4": "zeus preview --local --target gts-4"
+  },
+  "dependencies": {
+    "@zeppos/zml": "0.0.27"
+  },
+  "devDependencies": {
+    "@zeppos/device-types": "^3.0.0",
+    "@zeppos/zeus-cli": "latest"
+  }
+}
