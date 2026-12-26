@@ -55,10 +55,25 @@ function collectJsFiles(dir) {
   return out;
 }
 
+const esmTempDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-zepp-esm-"));
+process.on("exit", () => {
+  try {
+    fs.rmSync(esmTempDir, { recursive: true, force: true });
+  } catch (_err) {
+    // ignore cleanup error
+  }
+});
+
 async function importEsmFile(filePath) {
-  const code = fs.readFileSync(filePath, "utf8");
-  const dataUrl = `data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`;
-  return import(dataUrl);
+  const dir = path.dirname(filePath);
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith(".js")) continue;
+    const src = fs.readFileSync(path.join(dir, name), "utf8");
+    const rewritten = src.replace(/from\s+["']\.\/([^"']+)\.js["']/g, 'from "./$1.mjs"');
+    fs.writeFileSync(path.join(esmTempDir, name.replace(/\.js$/, ".mjs")), rewritten, "utf8");
+  }
+  const targetMjs = path.join(esmTempDir, path.basename(filePath).replace(/\.js$/, ".mjs"));
+  return import(`file://${targetMjs}`);
 }
 
 function validateManifestAndAssets() {
@@ -68,6 +83,8 @@ function validateManifestAndAssets() {
 
   const manifest = readJson(path.join(zeppDir, "app.json"));
   assert.ok(["v2", "v3"].includes(manifest.configVersion), "configVersion deve ser v2 ou v3");
+  assert.equal(manifest.app.appId, 1144205, "appId oficial deve ser 1144205 em app.json");
+  assert.equal(manifest.defaultLanguage, "en-US", "defaultLanguage deve ser en-US para publicacao global");
   assert.ok(fs.existsSync(path.join(zeppDir, "app.js")), "zepp-app/app.js ausente");
 
   const allDeviceSources = new Set();
@@ -383,7 +400,65 @@ async function testProtocolUnitFunctions() {
   assert.equal(tap2Other.shouldSend, false);
   assert.equal(tap2Other.armedState.approvalId, "c2");
 
-  console.log("✔ Testes unitarios de zepp-app/shared/protocol.js (incl. 2-toques) aprovados");
+  // Modo Demonstracao (revisao Zepp Store)
+  assert.equal(protocol.parseOptionalBooleanSetting(null), null);
+  assert.equal(protocol.parseOptionalBooleanSetting("true"), true);
+  assert.equal(protocol.parseOptionalBooleanSetting("false"), false);
+  assert.equal(
+    protocol.shouldUseDemoMode({
+      serverUrl: protocol.DEFAULT_SERVER_URL,
+      token: protocol.DEFAULT_TOKEN,
+      demoMode: null,
+    }),
+    true
+  );
+  assert.equal(
+    protocol.shouldUseDemoMode({
+      serverUrl: "http://100.102.89.19:8765",
+      token: "super-strong-random-token-123456",
+      demoMode: null,
+    }),
+    false
+  );
+  assert.equal(
+    protocol.shouldUseDemoMode({
+      serverUrl: "http://100.102.89.19:8765",
+      token: "super-strong-random-token-123456",
+      demoMode: true,
+    }),
+    true
+  );
+  const demo = protocol.createDemoBridge("en");
+  const s1 = demo.getStatus("en");
+  assert.equal(s1.ok, true);
+  assert.equal(s1.data.demo_mode, true);
+  assert.equal(s1.data.pending_count, 2);
+  assert.equal(s1.data.active_approval.critical, false);
+  assert.equal(s1.data.active_approval.title, "Approve deploy v1.4?");
+  const s1Pt = demo.getStatus("pt");
+  assert.equal(s1Pt.data.active_approval.title, "Aprovar deploy v1.4?");
+  const c1 = demo.sendCommand(protocol.ACTIONS.CONFIRM, s1.data.active_approval.id, "en");
+  assert.equal(c1.ok, true);
+  assert.equal(c1.refreshedStatus.pending_count, 1);
+  assert.equal(c1.refreshedStatus.active_approval.critical, true);
+  const c2 = demo.sendCommand(protocol.ACTIONS.CANCEL, c1.refreshedStatus.active_approval.id, "en");
+  assert.equal(c2.ok, true);
+  assert.equal(c2.refreshedStatus.pending_count, 0);
+  assert.equal(c2.refreshedStatus.active_approval, null);
+  assert.ok(demo.getHistory(5, "en").data.items.length >= 3);
+
+  // APP_ID sincronizado + i18n automatico (en padrao global + pt para codigos 15 e 20)
+  assert.equal(protocol.APP_ID, 1144205);
+  const i18n = await importEsmFile(path.join(zeppDir, "shared", "i18n.js"));
+  assert.equal(i18n.resolveLangFromZeppCode(0), "en");
+  assert.equal(i18n.resolveLangFromZeppCode(15), "pt");
+  assert.equal(i18n.resolveLangFromZeppCode(20), "pt");
+  assert.equal(i18n.resolveLangFromLocale("pt-BR"), "pt");
+  assert.equal(i18n.resolveLangFromLocale("en-US"), "en");
+  assert.equal(i18n.translate("en", "no_pending"), "No pending actions");
+  assert.equal(i18n.translate("pt", "no_pending"), "Não há pendências");
+
+  console.log("✔ Testes unitarios de protocol.js e i18n.js (APP_ID 1144205, 2-toques, Modo Demo, EN/PT) aprovados");
 }
 
 async function main() {

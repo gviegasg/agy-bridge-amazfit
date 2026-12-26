@@ -10,6 +10,7 @@ import {
 import { launchApp, push } from "@zos/router";
 import { APP_ID, APP_NAME, APP_VERSION } from "../shared/protocol.js";
 import { getWatchProfile } from "../utils/device.js";
+import { t } from "../utils/i18n.js";
 
 function openMainApp(url = "page/index") {
   try {
@@ -22,7 +23,7 @@ function openMainApp(url = "page/index") {
     try {
       push({ url });
     } catch (err2) {
-      console.log("Falha ao abrir AGY Bridge pelo cartao de atalho:", err2);
+      console.log("AppWidget launch error:", err2);
     }
   }
 }
@@ -40,7 +41,7 @@ AppWidget({
     try {
       setAppWidgetSize({ h: targetH });
     } catch (_err) {
-      // Usa altura padrao do firmware se nao suportado
+      // Fallback to firmware default height
     }
 
     let size;
@@ -96,7 +97,7 @@ AppWidget({
       align_h: align.LEFT,
       align_v: align.CENTER_V,
       text_style: text_style.ELLIPSIS,
-      text: "Status e aprovacoes ao vivo",
+      text: t("widget_card_sub"),
     });
 
     [bg, title, sub].forEach((el) => {
@@ -115,7 +116,7 @@ AppWidget({
       press_color: 0x1d4ed8,
       color: 0xf8fafc,
       text_size: Math.max(17, Math.round(W * 0.056)),
-      text: "Abrir Status",
+      text: t("widget_open_status"),
       click_func: () => openMainApp("page/index"),
     });
 
@@ -129,7 +130,7 @@ AppWidget({
       press_color: 0x334155,
       color: 0xe2e8f0,
       text_size: Math.max(17, Math.round(W * 0.056)),
-      text: "Acoes",
+      text: t("actions"),
       click_func: () => openMainApp("page/actions"),
     });
   },

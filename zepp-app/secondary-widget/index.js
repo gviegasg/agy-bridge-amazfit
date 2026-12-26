@@ -2,6 +2,7 @@ import { createWidget, widget, align, text_style, event } from "@zos/ui";
 import { launchApp, push } from "@zos/router";
 import { APP_ID, APP_NAME, APP_VERSION } from "../shared/protocol.js";
 import { getWidgetLayout } from "../utils/device.js";
+import { t } from "../utils/i18n.js";
 
 function openMainApp(url = "page/index") {
   try {
@@ -14,7 +15,7 @@ function openMainApp(url = "page/index") {
         native: false,
       });
     } catch (err2) {
-      console.log("Falha ao abrir AGY Bridge pelo widget:", err2);
+      console.log("SecondaryWidget launch error:", err2);
     }
   }
 }
@@ -55,7 +56,7 @@ SecondaryWidget({
       align_h: align.CENTER_H,
       align_v: align.CENTER_V,
       text_style: text_style.ELLIPSIS,
-      text: "● Acesso Rapido",
+      text: t("widget_quick_badge"),
     });
 
     const sub = createWidget(widget.TEXT, {
@@ -65,7 +66,7 @@ SecondaryWidget({
       align_h: align.CENTER_H,
       align_v: align.CENTER_V,
       text_style: text_style.WRAP,
-      text: "Toque para ver status ao vivo",
+      text: t("widget_quick_sub"),
     });
 
     [card, badge, sub].forEach((el) => {
@@ -81,7 +82,7 @@ SecondaryWidget({
       press_color: 0x1d4ed8,
       color: 0xf8fafc,
       text_size: L.fonts.primaryBtn,
-      text: "Abrir Status",
+      text: t("widget_open_status"),
       click_func: () => openMainApp("page/index"),
     });
 
@@ -92,7 +93,7 @@ SecondaryWidget({
       press_color: 0x334155,
       color: 0xe2e8f0,
       text_size: L.fonts.secondaryBtn,
-      text: "Acoes Rapidas",
+      text: t("quick_actions"),
       click_func: () => openMainApp("page/actions"),
     });
   },

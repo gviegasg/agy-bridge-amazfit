@@ -15,6 +15,7 @@ import {
 } from "../shared/protocol.js";
 import { getHomeLayout } from "../utils/device.js";
 import { playHaptic, stopHaptics } from "../utils/haptics.js";
+import { getDeviceLang, t } from "../utils/i18n.js";
 
 const COLORS = {
   BG_CARD: 0x111827,
@@ -84,7 +85,6 @@ Page(
       const L = this.state.layout || getHomeLayout();
       this.state.layout = L;
 
-      // Cabecalho responsivo (duas colunas no quadrado, pilula centralizada no redondo)
       this.state.widgets.connBadge = createWidget(widget.TEXT, {
         ...L.connBadge,
         color: COLORS.CYAN,
@@ -92,7 +92,7 @@ Page(
         align_h: L.mergedHeader ? align.CENTER_H : align.LEFT,
         align_v: align.CENTER_V,
         text_style: text_style.ELLIPSIS,
-        text: "● CONECTANDO",
+        text: t("badge_connecting"),
       });
 
       if (L.syncClock) {
@@ -107,7 +107,6 @@ Page(
         });
       }
 
-      // Card central de status / solicitacao pendente
       createWidget(widget.FILL_RECT, {
         ...L.card,
         radius: L.radius.card,
@@ -121,7 +120,7 @@ Page(
         align_h: align.CENTER_H,
         align_v: align.CENTER_V,
         text_style: text_style.WRAP,
-        text: "Sincronizando...",
+        text: t("syncing"),
       });
 
       this.state.widgets.detail = createWidget(widget.TEXT, {
@@ -131,10 +130,9 @@ Page(
         align_h: align.CENTER_H,
         align_v: align.CENTER_V,
         text_style: text_style.WRAP,
-        text: "Conectando ao PC via Zepp",
+        text: t("connecting_pc"),
       });
 
-      // Linha de decisao rapida (Confirmar / Cancelar) — exibida apenas quando ha pendencia
       this.state.widgets.noPendingBg = createWidget(widget.FILL_RECT, {
         ...L.decisionBand,
         radius: L.radius.primary,
@@ -148,7 +146,7 @@ Page(
         align_h: align.CENTER_H,
         align_v: align.CENTER_V,
         text_style: text_style.ELLIPSIS,
-        text: "Não há pendências",
+        text: t("no_pending"),
       });
 
       this.state.widgets.confirmBtn = createWidget(widget.BUTTON, {
@@ -158,7 +156,7 @@ Page(
         press_color: COLORS.GREEN_PRESS,
         color: COLORS.TEXT_PRIMARY,
         text_size: L.fonts.primaryBtn,
-        text: "Confirmar",
+        text: t("confirm"),
         click_func: () => this.sendCommand(ACTIONS.CONFIRM),
       });
 
@@ -169,13 +167,12 @@ Page(
         press_color: COLORS.RED_PRESS,
         color: COLORS.TEXT_PRIMARY,
         text_size: L.fonts.primaryBtn,
-        text: "Cancelar",
+        text: t("cancel"),
         click_func: () => this.sendCommand(ACTIONS.CANCEL),
       });
 
       this.setDecisionButtonsVisible(false);
 
-      // Botao de atualizacao manual
       createWidget(widget.BUTTON, {
         ...L.refreshBtn,
         radius: L.radius.primary,
@@ -183,12 +180,11 @@ Page(
         press_color: COLORS.BLUE_PRESS,
         color: COLORS.TEXT_PRIMARY,
         text_size: L.fonts.secondaryBtn,
-        text: L.refreshBtn.w < 240 ? "Atualizar" : "Atualizar Status",
+        text: L.refreshBtn.w < 240 ? t("refresh") : t("refresh_status"),
         click_func: () => this.fetchStatus(true),
       });
 
-      // Navegacao inferior (Acoes Rapidas / Historico)
-      const histLabel = L.historyBtn.w < 126 ? "Hist." : "Historico";
+      const histLabel = L.historyBtn.w < 126 ? t("history_short") : t("history");
 
       createWidget(widget.BUTTON, {
         ...L.actionsBtn,
@@ -197,7 +193,7 @@ Page(
         press_color: COLORS.SLATE_PRESS,
         color: COLORS.TEXT_PRIMARY,
         text_size: L.fonts.navBtn,
-        text: "Acoes",
+        text: t("actions"),
         click_func: () => {
           playHaptic("tap", this.state.hapticsEnabled);
           push({ url: "page/actions" });
@@ -230,7 +226,7 @@ Page(
       }
       if (this.state.widgets.confirmBtn) {
         this.state.widgets.confirmBtn.setProperty(prop.MORE, {
-          text: "Confirmar",
+          text: t("confirm"),
           normal_color: COLORS.GREEN,
           press_color: COLORS.GREEN_PRESS,
         });
@@ -318,7 +314,7 @@ Page(
         const hhmm = formatClockTime(statusData.server_time);
         this.state.lastClockText = hhmm;
         if (this.state.widgets.syncClock) {
-          this.state.widgets.syncClock.setProperty(prop.TEXT, `Sync ${hhmm}`);
+          this.state.widgets.syncClock.setProperty(prop.TEXT, t("sync_clock", { hhmm }));
         }
       }
 
@@ -332,22 +328,25 @@ Page(
       this.setDecisionButtonsVisible(Boolean(active));
 
       if (statusData.paused) {
-        this.setBadge("● PAUSADO", COLORS.AMBER);
+        this.setBadge(t("badge_paused"), COLORS.AMBER);
       } else if (active && active.critical) {
-        this.setBadge("● CRITICO", COLORS.RED_LIGHT);
+        this.setBadge(t("badge_critical"), COLORS.RED_LIGHT);
       } else if (active) {
         const count = Number(statusData.pending_count || 1);
-        this.setBadge(count > 1 ? `● ${count} PEND.` : "● PENDENTE", COLORS.AMBER);
+        this.setBadge(
+          count > 1 ? t("badge_pending_n", { n: count }) : t("badge_pending"),
+          COLORS.AMBER
+        );
       } else {
-        this.setBadge("● ONLINE", COLORS.GREEN_LIGHT);
+        this.setBadge(t("badge_online"), COLORS.GREEN_LIGHT);
       }
 
       if (overrideHeadline) {
         const sub = active
-          ? `Proximo: ${active.title}`
+          ? t("next_prefix", { title: active.title })
           : statusData.paused
-          ? "Bridge em pausa"
-          : "Aguardando solicitacoes";
+          ? t("bridge_paused")
+          : t("waiting_requests");
         this.setCard(overrideHeadline, sub, overrideColor || COLORS.GREEN_LIGHT);
         return;
       }
@@ -355,7 +354,7 @@ Page(
       if (active) {
         const ttl = formatRemainingTime(active.remaining_seconds);
         const titlePrefix = active.critical ? "[!] " : "";
-        const detail = active.detail ? `${active.detail} (${ttl})` : `Expira em ${ttl}`;
+        const detail = active.detail ? `${active.detail} (${ttl})` : t("expires_in", { ttl });
         this.setCard(
           `${titlePrefix}${active.title}`,
           detail,
@@ -364,9 +363,9 @@ Page(
         return;
       }
 
-      const subText = statusData.paused ? "Bridge em pausa" : "Aguardando solicitacoes";
+      const subText = statusData.paused ? t("bridge_paused") : t("waiting_requests");
       this.setCard(
-        statusData.message || "Antigravity pronto",
+        statusData.message || t("ready_title"),
         subText,
         statusData.paused ? COLORS.AMBER : COLORS.CYAN
       );
@@ -376,12 +375,12 @@ Page(
       if (this.state.busy) return;
       this.state.busy = true;
       if (!silent) {
-        this.setCard("Sincronizando...", "Consultando Bridge no PC", COLORS.CYAN);
+        this.setCard(t("syncing"), t("querying_bridge"), COLORS.CYAN);
       }
 
       const previousApprovalId = this.state.activeApprovalId;
 
-      this.request({ method: RPC_METHODS.GET_STATUS })
+      this.request({ method: RPC_METHODS.GET_STATUS, params: { lang: getDeviceLang() } })
         .then((res) => {
           this.state.busy = false;
           if (res && res.config) {
@@ -404,11 +403,11 @@ Page(
               playHaptic("sync", this.state.hapticsEnabled);
             }
           } else {
-            this.setBadge("● OFFLINE", COLORS.RED_LIGHT);
+            this.setBadge(t("badge_offline"), COLORS.RED_LIGHT);
             if (!silent) {
               this.setCard(
-                "Sem conexao",
-                (res && res.message) || "Verifique IP no App Zepp",
+                t("no_connection"),
+                (res && res.message) || t("check_ip_zepp"),
                 COLORS.RED_LIGHT
               );
               playHaptic("error", this.state.hapticsEnabled);
@@ -417,9 +416,9 @@ Page(
         })
         .catch(() => {
           this.state.busy = false;
-          this.setBadge("● OFFLINE", COLORS.RED_LIGHT);
+          this.setBadge(t("badge_offline"), COLORS.RED_LIGHT);
           if (!silent) {
-            this.setCard("Erro Bluetooth", "Abra o app Zepp no celular", COLORS.RED_LIGHT);
+            this.setCard(t("bt_error"), t("open_zepp_phone"), COLORS.RED_LIGHT);
             playHaptic("error", this.state.hapticsEnabled);
           }
         });
@@ -434,7 +433,6 @@ Page(
         return;
       }
 
-      // Protecao contra toque acidental: acoes criticas exigem 2 toques em ate 4s
       if (action === ACTIONS.CONFIRM && this.state.activeApproval && this.state.activeApproval.critical) {
         const check = evaluateCriticalConfirmTap(
           this.state.activeApproval,
@@ -445,14 +443,14 @@ Page(
           this.state.armedConfirm = check.armedState;
           if (this.state.widgets.confirmBtn) {
             this.state.widgets.confirmBtn.setProperty(prop.MORE, {
-              text: "Confirmar?",
+              text: t("confirm_armed"),
               normal_color: COLORS.AMBER_DARK,
               press_color: COLORS.AMBER_PRESS,
             });
           }
           this.setCard(
             `[!] ${this.state.activeApproval.title}`,
-            "Critico: toque novamente (4s)",
+            t("critical_tap_again"),
             COLORS.AMBER
           );
           playHaptic("tap", this.state.hapticsEnabled);
@@ -472,10 +470,10 @@ Page(
 
       this.resetConfirmArm();
       this.state.busy = true;
-      const sendingLabel = action === ACTIONS.CONFIRM ? "Confirmando..." : "Cancelando...";
-      this.setCard(sendingLabel, "Enviando para o Bridge...", COLORS.CYAN);
+      const sendingLabel = action === ACTIONS.CONFIRM ? t("confirming") : t("cancelling");
+      this.setCard(sendingLabel, t("sending_bridge"), COLORS.CYAN);
 
-      const params = { action };
+      const params = { action, lang: getDeviceLang() };
       if (this.state.activeApprovalId) {
         params.approvalId = this.state.activeApprovalId;
       }
@@ -492,13 +490,13 @@ Page(
             if (res.refreshedStatus) {
               this.renderStatusData(res.refreshedStatus, res.message, color);
             } else {
-              this.setCard(res.message || "Comando enviado", "Sincronizado com PC", color);
+              this.setCard(res.message || t("command_sent"), t("synced_pc"), color);
             }
           } else {
-            this.setBadge("● ERRO", COLORS.RED_LIGHT);
+            this.setBadge(t("badge_error"), COLORS.RED_LIGHT);
             this.setCard(
-              "Falha ao enviar",
-              (res && res.message) || "Tente novamente",
+              t("send_failed"),
+              (res && res.message) || t("try_again"),
               COLORS.RED_LIGHT
             );
             playHaptic("error", this.state.hapticsEnabled);
@@ -506,8 +504,8 @@ Page(
         })
         .catch(() => {
           this.state.busy = false;
-          this.setBadge("● OFFLINE", COLORS.RED_LIGHT);
-          this.setCard("Erro Bluetooth", "Verifique conexao com o celular", COLORS.RED_LIGHT);
+          this.setBadge(t("badge_offline"), COLORS.RED_LIGHT);
+          this.setCard(t("bt_error"), t("check_phone_conn"), COLORS.RED_LIGHT);
           playHaptic("error", this.state.hapticsEnabled);
         });
     },
@@ -519,7 +517,7 @@ Page(
       try {
         resetDropWristScreenOff();
       } catch (_err) {
-        // Ignora em firmwares sem suporte
+        // Ignore on unsupported firmwares
       }
     },
   })

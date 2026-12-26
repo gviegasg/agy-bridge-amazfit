@@ -178,6 +178,15 @@ Expansão do Mini Program (`zepp-app/`) e do Simulador Web para suportar automat
 - [x] **Tarefa 28 — Tela Principal Limpa no Estado Ocioso e Créditos (`zepp-app/page/index.js`, `zepp-app/shared/layout.js`, `zepp-app/shared/protocol.js`, `server/dashboard.py`)**
   Ocultar botões Confirmar/Cancelar quando não houver pendências (exibindo `"Não há pendências"` no lugar), remover contagem de confirmações/cancelamentos da tela principal e atualizar `APP_DEVELOPER` para `"gviegasg"` na seção **Sobre**.
 
+---
+
+## 11. Fase 8 — Publicação na Zepp App Store (`v1.4.0` — `App ID 1144205`)
+
+- [x] **Tarefa 29 — Logo Antigravity, App ID Oficial (`1144205`) e Internacionalização Automática (`EN-US` / `PT-BR`)**
+  Aplicar novo logo nos 10 targets (`icon.png`, `preview_en-US.png`, `preview_pt-BR.png`), configurar `appId: 1144205` e `vender: "gviegasg"`, e adicionar tradução automática via `@zos/settings` (`getLanguage()`) + `shared/i18n.js`.
+- [x] **Tarefa 30 — Modo Demonstração Offline, `PRIVACY.md`, `STORE_LISTING.md` e Vídeo Demonstrativo em Inglês**
+  Implementar Modo Demo offline automático para o revisor da Zepp, redigir Política de Privacidade bilíngue, guia de submissão e gerar vídeo demonstrativo HD (`1280×720`) e 6 screenshots em inglês.
+
 
 
 

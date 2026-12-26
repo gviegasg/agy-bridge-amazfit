@@ -1,16 +1,16 @@
 {
   "configVersion": "v2",
   "app": {
-    "appId": 1009999,
+    "appId": 1144205,
     "appName": "AGY Bridge",
     "appType": "app",
     "version": {
-      "code": 11,
-      "name": "1.3.3"
+      "code": 12,
+      "name": "1.4.0"
     },
     "icon": "icon.png",
-    "vender": "local",
-    "description": "Aprovacoes, comandos rapidos e status do Antigravity para smartwatches Zepp OS (quadrados e redondos)"
+    "vender": "gviegasg",
+    "description": "Approve commands, monitor status, and run quick actions for Antigravity on Zepp OS smartwatches"
   },
   "permissions": [
     "data:os.device.info"
@@ -544,12 +544,12 @@
     }
   },
   "i18n": {
-    "pt-BR": {
+    "en-US": {
       "appName": "AGY Bridge"
     },
-    "en-US": {
+    "pt-BR": {
       "appName": "AGY Bridge"
     }
   },
-  "defaultLanguage": "pt-BR"
+  "defaultLanguage": "en-US"
 }

@@ -4,6 +4,7 @@ import { back } from "@zos/router";
 import { RPC_METHODS, formatClockTime, truncateWatchText } from "../shared/protocol.js";
 import { getHistoryLayout } from "../utils/device.js";
 import { playHaptic, stopHaptics } from "../utils/haptics.js";
+import { getDeviceLang, t } from "../utils/i18n.js";
 
 function getHapticsEnabled() {
   try {
@@ -42,7 +43,7 @@ Page(
         align_h: isRound ? align.CENTER_H : align.LEFT,
         align_v: align.CENTER_V,
         text_style: text_style.ELLIPSIS,
-        text: "Historico",
+        text: t("history"),
       });
 
       this.state.statusLabel = createWidget(widget.TEXT, {
@@ -52,7 +53,7 @@ Page(
         align_h: isRound ? align.CENTER_H : align.RIGHT,
         align_v: align.CENTER_V,
         text_style: text_style.ELLIPSIS,
-        text: "Carregando...",
+        text: t("loading"),
       });
 
       this.state.rows = L.rows.map((slot, i) => {
@@ -73,7 +74,7 @@ Page(
           align_h: align.LEFT,
           align_v: align.CENTER_V,
           text_style: text_style.ELLIPSIS,
-          text: i === 0 ? "Carregando eventos..." : "",
+          text: i === 0 ? t("loading") : "",
         });
         const meta = createWidget(widget.TEXT, {
           ...slot.meta,
@@ -87,7 +88,7 @@ Page(
         return { card, bar, title, meta };
       });
 
-      const refreshText = L.refreshBtn.w < 118 ? "Sync" : "Atualizar";
+      const refreshText = L.refreshBtn.w < 118 ? "Sync" : t("refresh");
 
       createWidget(widget.BUTTON, {
         ...L.refreshBtn,
@@ -107,7 +108,7 @@ Page(
         press_color: 0x334155,
         color: 0xe2e8f0,
         text_size: L.fonts.btn,
-        text: "Voltar",
+        text: t("back"),
         click_func: () => back(),
       });
 
@@ -123,8 +124,8 @@ Page(
         for (let i = 0; i < maxRows; i += 1) {
           const row = this.state.rows[i];
           row.bar.setProperty(prop.COLOR, 0x334155);
-          row.title.setProperty(prop.TEXT, i === 0 ? "Sem eventos" : "");
-          row.meta.setProperty(prop.TEXT, i === 0 ? "Envie um comando na Home" : "");
+          row.title.setProperty(prop.TEXT, i === 0 ? t("no_events") : "");
+          row.meta.setProperty(prop.TEXT, i === 0 ? t("history_placeholder") : "");
         }
         return;
       }
@@ -138,7 +139,7 @@ Page(
           row.meta.setProperty(prop.TEXT, "");
           continue;
         }
-        row.bar.setProperty(prop.COLOR, item.ok ? 0x22c55e : 0xef4444);
+        row.bar.setProperty(prop.COLOR, item.ok !== false ? 0x22c55e : 0xef4444);
         row.title.setProperty(
           prop.TEXT,
           truncateWatchText(item.message || item.action, compact ? 22 : 28)
@@ -159,30 +160,36 @@ Page(
       this.state.busy = true;
       const limit = this.state.rows.length || 3;
       if (this.state.statusLabel) {
-        this.state.statusLabel.setProperty(prop.TEXT, "Atualizando...");
+        this.state.statusLabel.setProperty(prop.TEXT, t("loading"));
       }
 
-      this.request({ method: RPC_METHODS.GET_HISTORY, params: { limit } })
+      this.request({
+        method: RPC_METHODS.GET_HISTORY,
+        params: { limit, lang: getDeviceLang() },
+      })
         .then((res) => {
           this.state.busy = false;
           if (res && res.ok && res.data && Array.isArray(res.data.items)) {
             this.renderItems(res.data.items);
             if (this.state.statusLabel) {
-              this.state.statusLabel.setProperty(prop.TEXT, `${res.data.items.length} recente(s)`);
+              this.state.statusLabel.setProperty(
+                prop.TEXT,
+                res.data.items.length ? t("events_count", { n: res.data.items.length }) : t("empty")
+              );
             }
             if (withHaptic) {
               playHaptic("sync", this.state.hapticsEnabled);
             }
           } else {
             if (this.state.statusLabel) {
-              this.state.statusLabel.setProperty(prop.TEXT, "Offline");
+              this.state.statusLabel.setProperty(prop.TEXT, t("offline"));
             }
             this.renderItems([
               {
                 ok: false,
-                action: "erro",
-                source: "rede",
-                message: (res && res.message) || "Erro ao carregar",
+                action: "error",
+                source: "net",
+                message: (res && res.message) || t("load_failed"),
                 timestamp: "",
               },
             ]);
@@ -192,7 +199,7 @@ Page(
         .catch(() => {
           this.state.busy = false;
           if (this.state.statusLabel) {
-            this.state.statusLabel.setProperty(prop.TEXT, "Erro BLE");
+            this.state.statusLabel.setProperty(prop.TEXT, t("bt_short"));
           }
           playHaptic("error", this.state.hapticsEnabled);
         });

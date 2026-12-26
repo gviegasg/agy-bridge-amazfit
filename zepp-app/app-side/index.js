@@ -1,13 +1,28 @@
 import { BaseSideService } from "@zeppos/zml/base-side";
+import { translate } from "../shared/i18n.js";
 import {
   ACTIONS,
   RPC_METHODS,
   SETTINGS_KEYS,
+  createDemoBridge,
   normalizeServerUrl,
   normalizeToken,
   parseBooleanSetting,
+  parseOptionalBooleanSetting,
   parseTimeoutMs,
+  shouldUseDemoMode,
 } from "../shared/protocol.js";
+
+let demoBridgeInstance = null;
+
+function getDemoBridge(lang = "en") {
+  if (!demoBridgeInstance) {
+    demoBridgeInstance = createDemoBridge(lang);
+  } else if (lang === "pt" || lang === "en") {
+    demoBridgeInstance.setLang(lang);
+  }
+  return demoBridgeInstance;
+}
 
 function readSetting(key) {
   try {
@@ -15,18 +30,22 @@ function readSetting(key) {
       return settings.settingsStorage.getItem(key);
     }
   } catch (err) {
-    console.log("Falha ao ler settingsStorage:", err);
+    console.log("Failed to read settingsStorage:", err);
   }
   return null;
 }
 
 function getBridgeConfig() {
+  const serverUrl = normalizeServerUrl(readSetting(SETTINGS_KEYS.SERVER_URL));
+  const token = normalizeToken(readSetting(SETTINGS_KEYS.TOKEN));
+  const demoModeRaw = parseOptionalBooleanSetting(readSetting(SETTINGS_KEYS.DEMO_MODE));
   return {
-    serverUrl: normalizeServerUrl(readSetting(SETTINGS_KEYS.SERVER_URL)),
-    token: normalizeToken(readSetting(SETTINGS_KEYS.TOKEN)),
+    serverUrl,
+    token,
     timeoutMs: parseTimeoutMs(readSetting(SETTINGS_KEYS.TIMEOUT_MS)),
     hapticsEnabled: parseBooleanSetting(readSetting(SETTINGS_KEYS.HAPTICS_ENABLED), true),
     autoPollEnabled: parseBooleanSetting(readSetting(SETTINGS_KEYS.AUTO_POLL_ENABLED), true),
+    demoMode: shouldUseDemoMode({ serverUrl, token, demoMode: demoModeRaw }),
   };
 }
 
@@ -38,7 +57,7 @@ function parseResponseBody(res) {
     try {
       return JSON.parse(res.body);
     } catch (_err) {
-      return { ok: false, message: res.body.slice(0, 80) || "Resposta invalida" };
+      return { ok: false, message: res.body.slice(0, 80) || "Invalid response" };
     }
   }
   return res.body;
@@ -61,7 +80,7 @@ async function fetchWithTimeout(fetcher, options, timeoutMs) {
   }
 }
 
-async function callBridgeApi(sideService, path, method = "GET", payload = null) {
+async function callBridgeApi(sideService, path, method = "GET", payload = null, lang = "en") {
   const cfg = getBridgeConfig();
   const url = `${cfg.serverUrl}${path}`;
   const reqOptions = {
@@ -95,7 +114,7 @@ async function callBridgeApi(sideService, path, method = "GET", payload = null) 
         ok: false,
         statusCode,
         latencyMs,
-        message: "Token invalido (ajuste no Zepp)",
+        message: translate(lang, "err_invalid_token"),
       };
     }
 
@@ -104,7 +123,7 @@ async function callBridgeApi(sideService, path, method = "GET", payload = null) 
         ok: false,
         statusCode,
         latencyMs,
-        message: body.message || `Erro HTTP ${statusCode}`,
+        message: body.message || translate(lang, "err_http", { code: statusCode }),
         data: body,
       };
     }
@@ -120,6 +139,7 @@ async function callBridgeApi(sideService, path, method = "GET", payload = null) 
         timeoutMs: cfg.timeoutMs,
         hapticsEnabled: cfg.hapticsEnabled,
         autoPollEnabled: cfg.autoPollEnabled,
+        demoMode: cfg.demoMode,
       },
     };
   } catch (err) {
@@ -128,7 +148,7 @@ async function callBridgeApi(sideService, path, method = "GET", payload = null) 
       ok: false,
       statusCode: 0,
       latencyMs: Date.now() - startedAt,
-      message: isTimeout ? "Tempo esgotado (LAN/PC)" : "Erro de rede (verifique IP)",
+      message: isTimeout ? translate(lang, "err_timeout") : translate(lang, "err_network"),
     };
   }
 }
@@ -136,48 +156,76 @@ async function callBridgeApi(sideService, path, method = "GET", payload = null) 
 AppSideService(
   BaseSideService({
     onInit() {
-      console.log("AGY Bridge Side Service inicializado");
+      console.log("AGY Bridge Side Service initialized");
     },
 
     async onRequest(req, res) {
       const method = req && req.method ? req.method : "";
       const params = (req && req.params) || {};
+      const lang = params.lang === "pt" ? "pt" : "en";
 
       try {
+        const cfg = getBridgeConfig();
+        const cfgPayload = {
+          serverUrl: cfg.serverUrl,
+          timeoutMs: cfg.timeoutMs,
+          hapticsEnabled: cfg.hapticsEnabled,
+          autoPollEnabled: cfg.autoPollEnabled,
+          demoMode: cfg.demoMode,
+        };
+
         if (method === RPC_METHODS.GET_CONFIG) {
-          const cfg = getBridgeConfig();
-          res(null, {
-            ok: true,
-            config: {
-              serverUrl: cfg.serverUrl,
-              timeoutMs: cfg.timeoutMs,
-              hapticsEnabled: cfg.hapticsEnabled,
-              autoPollEnabled: cfg.autoPollEnabled,
-            },
-          });
+          res(null, { ok: true, config: cfgPayload });
           return;
         }
 
+        if (cfg.demoMode) {
+          const demo = getDemoBridge(lang);
+          if (method === RPC_METHODS.GET_STATUS) {
+            res(null, { ...demo.getStatus(lang), config: cfgPayload });
+            return;
+          }
+          if (method === RPC_METHODS.GET_HISTORY) {
+            res(null, { ...demo.getHistory(params.limit, lang), config: cfgPayload });
+            return;
+          }
+          if (method === RPC_METHODS.TEST_CONNECTION) {
+            res(null, { ...demo.testConnection(lang), config: cfgPayload });
+            return;
+          }
+          if (method === RPC_METHODS.SEND_COMMAND) {
+            const action = params.action || ACTIONS.STATUS;
+            res(null, {
+              ...demo.sendCommand(action, params.approvalId || null, lang),
+              config: cfgPayload,
+            });
+            return;
+          }
+        }
+
         if (method === RPC_METHODS.GET_STATUS) {
-          const result = await callBridgeApi(this, "/status?source=watch", "GET");
+          const result = await callBridgeApi(this, "/status?source=watch", "GET", null, lang);
           res(null, result);
           return;
         }
 
         if (method === RPC_METHODS.GET_HISTORY) {
           const limit = Math.max(1, Math.min(20, Number(params.limit) || 10));
-          const result = await callBridgeApi(this, `/history?limit=${limit}`, "GET");
+          const result = await callBridgeApi(this, `/history?limit=${limit}`, "GET", null, lang);
           res(null, result);
           return;
         }
 
         if (method === RPC_METHODS.TEST_CONNECTION) {
-          const result = await callBridgeApi(this, "/command", "POST", {
-            action: ACTIONS.PING,
-            source: "watch",
-          });
+          const result = await callBridgeApi(
+            this,
+            "/command",
+            "POST",
+            { action: ACTIONS.PING, source: "watch" },
+            lang
+          );
           if (result.ok) {
-            result.message = `Conexao OK (${result.latencyMs}ms)`;
+            result.message = translate(lang, "conn_ok_ms", { ms: result.latencyMs });
           }
           res(null, result);
           return;
@@ -193,9 +241,8 @@ AppSideService(
             body.approval_id = params.approvalId;
           }
 
-          const result = await callBridgeApi(this, "/command", "POST", body);
+          const result = await callBridgeApi(this, "/command", "POST", body, lang);
 
-          // Apos mutacao de estado, busca status atualizado para sincronizar o card no relogio
           if (
             result.ok &&
             (action === ACTIONS.CONFIRM ||
@@ -203,7 +250,7 @@ AppSideService(
               action === ACTIONS.PAUSE ||
               action === ACTIONS.RESUME)
           ) {
-            const refreshed = await callBridgeApi(this, "/status?source=watch", "GET");
+            const refreshed = await callBridgeApi(this, "/status?source=watch", "GET", null, lang);
             if (refreshed.ok) {
               result.refreshedStatus = refreshed.data;
             }
@@ -213,15 +260,18 @@ AppSideService(
           return;
         }
 
-        res(null, { ok: false, message: `Metodo desconhecido: ${method}` });
+        res(null, { ok: false, message: translate(lang, "err_unknown_method", { method }) });
       } catch (err) {
-        console.log("Erro inesperado em onRequest:", err);
-        res(null, { ok: false, message: "Falha interna no Side Service" });
+        console.log("Unexpected onRequest error:", err);
+        res(null, { ok: false, message: translate(lang, "err_internal") });
       }
     },
 
     onSettingsChange({ key, newValue }) {
-      console.log(`Configuracao atualizada: ${key} -> ${newValue}`);
+      console.log(`Setting updated: ${key} -> ${newValue}`);
+      if (key === SETTINGS_KEYS.DEMO_MODE && newValue === "true") {
+        demoBridgeInstance = createDemoBridge("en");
+      }
       const cfg = getBridgeConfig();
       try {
         if (typeof this.call === "function") {
@@ -232,11 +282,12 @@ AppSideService(
               timeoutMs: cfg.timeoutMs,
               hapticsEnabled: cfg.hapticsEnabled,
               autoPollEnabled: cfg.autoPollEnabled,
+              demoMode: cfg.demoMode,
             },
           });
         }
       } catch (_err) {
-        // Relogio pode nao estar com o app aberto no momento da edicao
+        // Watch app may not be open while editing settings
       }
     },
 

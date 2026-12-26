@@ -3,6 +3,7 @@ import { createWidget, widget, align, text_style } from "@zos/ui";
 import { back } from "@zos/router";
 import { APP_DEVELOPER, APP_NAME, APP_VERSION } from "../shared/protocol.js";
 import { getAboutLayout } from "../utils/device.js";
+import { t } from "../utils/i18n.js";
 
 Page(
   BasePage({
@@ -25,7 +26,7 @@ Page(
         align_h: align.CENTER_H,
         align_v: align.CENTER_V,
         text_style: text_style.ELLIPSIS,
-        text: "Sobre",
+        text: t("about"),
       });
 
       createWidget(widget.FILL_RECT, {
@@ -51,7 +52,7 @@ Page(
         align_h: align.CENTER_H,
         align_v: align.CENTER_V,
         text_style: text_style.ELLIPSIS,
-        text: `Versao ${APP_VERSION}`,
+        text: t("version_label", { ver: APP_VERSION }),
       });
 
       createWidget(widget.TEXT, {
@@ -61,7 +62,7 @@ Page(
         align_h: align.CENTER_H,
         align_v: align.CENTER_V,
         text_style: text_style.ELLIPSIS,
-        text: "Desenvolvido por",
+        text: t("developed_by"),
       });
 
       createWidget(widget.TEXT, {
@@ -81,7 +82,7 @@ Page(
         press_color: 0x334155,
         color: 0xe2e8f0,
         text_size: L.fonts.back,
-        text: "Voltar",
+        text: t("back"),
         click_func: () => back(),
       });
     },

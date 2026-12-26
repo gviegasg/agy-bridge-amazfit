@@ -4,6 +4,7 @@ import { back, push } from "@zos/router";
 import { ACTIONS, RPC_METHODS, truncateWatchText } from "../shared/protocol.js";
 import { getActionsLayout } from "../utils/device.js";
 import { playHaptic, stopHaptics } from "../utils/haptics.js";
+import { getDeviceLang, t } from "../utils/i18n.js";
 
 function getGlobalStore() {
   try {
@@ -49,7 +50,7 @@ Page(
         align_h: align.CENTER_H,
         align_v: align.CENTER_V,
         text_style: text_style.ELLIPSIS,
-        text: "Acoes Rapidas",
+        text: t("quick_actions"),
       });
 
       createWidget(widget.FILL_RECT, {
@@ -65,7 +66,7 @@ Page(
         align_h: align.CENTER_H,
         align_v: align.CENTER_V,
         text_style: text_style.WRAP,
-        text: "Selecione um comando",
+        text: t("select_command"),
       });
 
       createWidget(widget.BUTTON, {
@@ -75,7 +76,7 @@ Page(
         press_color: 0x1d4ed8,
         color: 0xf8fafc,
         text_size: L.fonts.btn,
-        text: "Testar Ping (LAN)",
+        text: t("ping_btn"),
         click_func: () => this.runPing(),
       });
 
@@ -86,7 +87,7 @@ Page(
         press_color: 0x92400e,
         color: 0xf8fafc,
         text_size: L.fonts.btn,
-        text: this.state.paused ? "Retomar Bridge" : "Pausar Bridge",
+        text: this.state.paused ? t("resume_btn") : t("pause_btn"),
         click_func: () => this.togglePause(),
       });
 
@@ -97,7 +98,7 @@ Page(
         press_color: 0x115e59,
         color: 0xf8fafc,
         text_size: L.fonts.btn,
-        text: "Status Antigravity",
+        text: t("agy_status_btn"),
         click_func: () => this.runAction(ACTIONS.AGY_STATUS),
       });
 
@@ -108,7 +109,7 @@ Page(
         press_color: 0x475569,
         color: 0xe2e8f0,
         text_size: L.fonts.back,
-        text: "Sobre",
+        text: t("about"),
         click_func: () => {
           playHaptic("tap", this.state.hapticsEnabled);
           push({ url: "page/about" });
@@ -122,7 +123,7 @@ Page(
         press_color: 0x334155,
         color: 0xe2e8f0,
         text_size: L.fonts.back,
-        text: "Voltar",
+        text: t("back"),
         click_func: () => back(),
       });
     },
@@ -141,22 +142,22 @@ Page(
     runPing() {
       if (this.state.busy) return;
       this.state.busy = true;
-      this.setFeedback("Testando conexao...", 0x38bdf8);
+      this.setFeedback(t("testing_conn"), 0x38bdf8);
 
-      this.request({ method: RPC_METHODS.TEST_CONNECTION })
+      this.request({ method: RPC_METHODS.TEST_CONNECTION, params: { lang: getDeviceLang() } })
         .then((res) => {
           this.state.busy = false;
           if (res && res.ok) {
-            this.setFeedback(res.message || "Conexao OK", 0x4ade80);
+            this.setFeedback(res.message || t("conn_ok"), 0x4ade80);
             playHaptic("sync", this.state.hapticsEnabled);
           } else {
-            this.setFeedback((res && res.message) || "Sem resposta", 0xf87171);
+            this.setFeedback((res && res.message) || t("no_response"), 0xf87171);
             playHaptic("error", this.state.hapticsEnabled);
           }
         })
         .catch(() => {
           this.state.busy = false;
-          this.setFeedback("Erro de comunicacao", 0xf87171);
+          this.setFeedback(t("comm_error"), 0xf87171);
           playHaptic("error", this.state.hapticsEnabled);
         });
     },
@@ -169,9 +170,12 @@ Page(
     runAction(action) {
       if (this.state.busy) return;
       this.state.busy = true;
-      this.setFeedback("Enviando comando...", 0x38bdf8);
+      this.setFeedback(t("sending_cmd"), 0x38bdf8);
 
-      this.request({ method: RPC_METHODS.SEND_COMMAND, params: { action } })
+      this.request({
+        method: RPC_METHODS.SEND_COMMAND,
+        params: { action, lang: getDeviceLang() },
+      })
         .then((res) => {
           this.state.busy = false;
           if (res && res.ok) {
@@ -184,20 +188,20 @@ Page(
               if (this.state.pauseBtn) {
                 this.state.pauseBtn.setProperty(
                   prop.TEXT,
-                  this.state.paused ? "Retomar Bridge" : "Pausar Bridge"
+                  this.state.paused ? t("resume_btn") : t("pause_btn")
                 );
               }
             }
-            this.setFeedback(res.message || "Executado", 0x4ade80);
+            this.setFeedback(res.message || t("executed"), 0x4ade80);
             playHaptic("confirm", this.state.hapticsEnabled);
           } else {
-            this.setFeedback((res && res.message) || "Falha ao executar", 0xf87171);
+            this.setFeedback((res && res.message) || t("exec_failed"), 0xf87171);
             playHaptic("error", this.state.hapticsEnabled);
           }
         })
         .catch(() => {
           this.state.busy = false;
-          this.setFeedback("Erro Bluetooth/Zepp", 0xf87171);
+          this.setFeedback(t("bt_zepp_error"), 0xf87171);
           playHaptic("error", this.state.hapticsEnabled);
         });
     },

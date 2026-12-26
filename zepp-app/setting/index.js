@@ -1,6 +1,8 @@
+import { resolveLangFromLocale, translate } from "../shared/i18n.js";
 import {
   APP_DEVELOPER,
   APP_NAME,
+  APP_REPO_URL,
   APP_VERSION,
   DEFAULT_SERVER_URL,
   DEFAULT_TIMEOUT_MS,
@@ -12,8 +14,21 @@ import {
   normalizeServerUrl,
   normalizeToken,
   parseBooleanSetting,
+  parseOptionalBooleanSetting,
   parseTimeoutMs,
+  shouldUseDemoMode,
 } from "../shared/protocol.js";
+
+function detectPhoneLang() {
+  try {
+    if (typeof navigator !== "undefined" && navigator && navigator.language) {
+      return resolveLangFromLocale(navigator.language);
+    }
+  } catch (_err) {
+    // fallback to English
+  }
+  return "en";
+}
 
 AppSettingsPage({
   state: {
@@ -22,6 +37,7 @@ AppSettingsPage({
     timeoutMs: String(DEFAULT_TIMEOUT_MS),
     hapticsEnabled: true,
     autoPollEnabled: true,
+    demoMode: false,
     props: {},
   },
 
@@ -39,10 +55,18 @@ AppSettingsPage({
       storage.getItem(SETTINGS_KEYS.AUTO_POLL_ENABLED),
       true
     );
+    const demoRaw = parseOptionalBooleanSetting(storage.getItem(SETTINGS_KEYS.DEMO_MODE));
+    this.state.demoMode = shouldUseDemoMode({
+      serverUrl: this.state.serverUrl,
+      token: this.state.token,
+      demoMode: demoRaw,
+    });
   },
 
   build(props) {
     this.loadFromStorage(props);
+    const lang = detectPhoneLang();
+    const tr = (key, vars = null) => translate(lang, key, vars);
     const urlValid = isValidServerUrl(this.state.serverUrl);
     const httpsActive = urlValid && isHttpsUrl(this.state.serverUrl);
     const weakToken = isWeakToken(this.state.token);
@@ -74,7 +98,7 @@ AppSettingsPage({
                   display: "block",
                 },
               },
-              ["AGY Bridge — Zepp OS"]
+              [tr("set_header_title")]
             ),
             Text(
               {
@@ -84,9 +108,7 @@ AppSettingsPage({
                   color: "#94a3b8",
                 },
               },
-              [
-                "Informe o endereco do bridge_server.py (ex.: http://100.102.89.19:8765 via Tailscale ou IP local) e o Bearer Token do .env.",
-              ]
+              [tr("set_header_desc")]
             ),
           ]
         ),
@@ -102,7 +124,7 @@ AppSettingsPage({
           },
           [
             TextInput({
-              label: "URL do Servidor Bridge",
+              label: tr("set_url_label"),
               subStyle: {
                 color: urlValid ? "#38bdf8" : "#f59e0b",
                 fontSize: "14px",
@@ -110,10 +132,11 @@ AppSettingsPage({
               value: this.state.serverUrl,
               placeholder: DEFAULT_SERVER_URL,
               onChange: (val) => {
-                props.settingsStorage.setItem(
-                  SETTINGS_KEYS.SERVER_URL,
-                  normalizeServerUrl(val)
-                );
+                const nextUrl = normalizeServerUrl(val);
+                props.settingsStorage.setItem(SETTINGS_KEYS.SERVER_URL, nextUrl);
+                if (nextUrl !== DEFAULT_SERVER_URL) {
+                  props.settingsStorage.setItem(SETTINGS_KEYS.DEMO_MODE, "false");
+                }
               },
             }),
             Text(
@@ -127,14 +150,14 @@ AppSettingsPage({
               },
               [
                 !urlValid
-                  ? "Formato esperado: http://100.x.y.z:8765 ou https://..."
+                  ? tr("set_url_invalid")
                   : httpsActive
-                  ? `HTTPS criptografado ativo: ${this.state.serverUrl}`
-                  : `Destino ativo: ${this.state.serverUrl} (use via Tailscale ou Wi-Fi privado)`,
+                  ? tr("set_url_https", { url: this.state.serverUrl })
+                  : tr("set_url_http", { url: this.state.serverUrl }),
               ]
             ),
             TextInput({
-              label: "Bearer Token (AGY_BRIDGE_TOKEN)",
+              label: tr("set_token_label"),
               subStyle: {
                 color: weakToken ? "#fbbf24" : "#4ade80",
                 fontSize: "14px",
@@ -142,7 +165,11 @@ AppSettingsPage({
               value: this.state.token,
               placeholder: DEFAULT_TOKEN,
               onChange: (val) => {
-                props.settingsStorage.setItem(SETTINGS_KEYS.TOKEN, normalizeToken(val));
+                const nextToken = normalizeToken(val);
+                props.settingsStorage.setItem(SETTINGS_KEYS.TOKEN, nextToken);
+                if (nextToken !== DEFAULT_TOKEN) {
+                  props.settingsStorage.setItem(SETTINGS_KEYS.DEMO_MODE, "false");
+                }
               },
             }),
             Text(
@@ -154,14 +181,10 @@ AppSettingsPage({
                   display: "block",
                 },
               },
-              [
-                weakToken
-                  ? "Aviso: gere um token forte (>=16 chars) com python3 scripts/init_env.py"
-                  : "Token forte configurado",
-              ]
+              [weakToken ? tr("set_token_weak") : tr("set_token_strong")]
             ),
             TextInput({
-              label: "Timeout de Rede (ms — 2000 a 30000)",
+              label: tr("set_timeout_label"),
               subStyle: {
                 color: "#e2e8f0",
                 fontSize: "14px",
@@ -189,7 +212,7 @@ AppSettingsPage({
           },
           [
             Toggle({
-              label: "Vibracao no relogio ao receber resposta",
+              label: tr("set_haptics_toggle"),
               value: this.state.hapticsEnabled,
               onChange: (checked) => {
                 props.settingsStorage.setItem(
@@ -199,11 +222,21 @@ AppSettingsPage({
               },
             }),
             Toggle({
-              label: "Auto-atualizar status no relogio (a cada 5s)",
+              label: tr("set_autopoll_toggle"),
               value: this.state.autoPollEnabled,
               onChange: (checked) => {
                 props.settingsStorage.setItem(
                   SETTINGS_KEYS.AUTO_POLL_ENABLED,
+                  checked ? "true" : "false"
+                );
+              },
+            }),
+            Toggle({
+              label: tr("set_demo_toggle"),
+              value: this.state.demoMode,
+              onChange: (checked) => {
+                props.settingsStorage.setItem(
+                  SETTINGS_KEYS.DEMO_MODE,
                   checked ? "true" : "false"
                 );
               },
@@ -219,7 +252,7 @@ AppSettingsPage({
           },
           [
             Button({
-              label: "Restaurar configuracoes padrao",
+              label: tr("set_reset_btn"),
               style: {
                 width: "100%",
                 backgroundColor: "#334155",
@@ -236,6 +269,7 @@ AppSettingsPage({
                 );
                 props.settingsStorage.setItem(SETTINGS_KEYS.HAPTICS_ENABLED, "true");
                 props.settingsStorage.setItem(SETTINGS_KEYS.AUTO_POLL_ENABLED, "true");
+                props.settingsStorage.setItem(SETTINGS_KEYS.DEMO_MODE, "true");
               },
             }),
           ]
@@ -261,7 +295,7 @@ AppSettingsPage({
                   display: "block",
                 },
               },
-              ["Sobre"]
+              [tr("about")]
             ),
             Text(
               {
@@ -272,17 +306,28 @@ AppSettingsPage({
                   display: "block",
                 },
               },
-              [`${APP_NAME} — Versao ${APP_VERSION}`]
+              [tr("set_about_ver", { name: APP_NAME, ver: APP_VERSION })]
             ),
             Text(
               {
                 style: {
                   fontSize: "12px",
                   color: "#94a3b8",
+                  marginBottom: "4px",
                   display: "block",
                 },
               },
-              [`Desenvolvido por ${APP_DEVELOPER}`]
+              [tr("set_about_dev", { dev: APP_DEVELOPER })]
+            ),
+            Text(
+              {
+                style: {
+                  fontSize: "11px",
+                  color: "#38bdf8",
+                  display: "block",
+                },
+              },
+              [APP_REPO_URL]
             ),
           ]
         ),

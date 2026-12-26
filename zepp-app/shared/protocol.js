@@ -4,10 +4,13 @@
  * Mantido sem dependencias especificas do Zepp OS para ser testavel no Node.js.
  */
 
-export const APP_ID = 1009999;
+import { translate } from "./i18n.js";
+
+export const APP_ID = 1144205;
 export const APP_NAME = "AGY Bridge";
-export const APP_VERSION = "1.3.3";
+export const APP_VERSION = "1.4.0";
 export const APP_DEVELOPER = "gviegasg";
+export const APP_REPO_URL = "https://github.com/gviegasg/agy-bridge-amazfit";
 
 export const DEFAULT_SERVER_URL = "http://192.168.1.100:8765";
 export const DEFAULT_TOKEN = "dev-token-123";
@@ -21,6 +24,7 @@ export const SETTINGS_KEYS = {
   TIMEOUT_MS: "agy_timeout_ms",
   HAPTICS_ENABLED: "agy_haptics_enabled",
   AUTO_POLL_ENABLED: "agy_auto_poll_enabled",
+  DEMO_MODE: "agy_demo_mode",
 };
 
 export const RPC_METHODS = {
@@ -92,6 +96,224 @@ export function parseBooleanSetting(raw, defaultValue = true) {
     if (clean === "false" || clean === "0" || clean === "no") return false;
   }
   return defaultValue;
+}
+
+export function parseOptionalBooleanSetting(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (typeof raw === "boolean") return raw;
+  if (typeof raw === "string") {
+    const clean = raw.trim().toLowerCase();
+    if (clean === "true" || clean === "1" || clean === "yes") return true;
+    if (clean === "false" || clean === "0" || clean === "no") return false;
+  }
+  return null;
+}
+
+export function shouldUseDemoMode(cfg = {}) {
+  if (cfg.demoMode === true) return true;
+  if (cfg.demoMode === false) return false;
+  const url = normalizeServerUrl(cfg.serverUrl);
+  const token = normalizeToken(cfg.token);
+  return url === DEFAULT_SERVER_URL && token === DEFAULT_TOKEN;
+}
+
+export function createDemoBridge(initialLang = "en") {
+  let lang = initialLang === "pt" ? "pt" : "en";
+  let paused = false;
+  let confirmedTotal = 0;
+  let cancelledTotal = 0;
+  const approvals = [
+    {
+      id: "demo_apr_1",
+      titleKey: "demo_title_1",
+      detailKey: "demo_detail_1",
+      critical: false,
+      status: "pending",
+      remaining_seconds: 180,
+    },
+    {
+      id: "demo_apr_2",
+      titleKey: "demo_title_2",
+      detailKey: "demo_detail_2",
+      critical: true,
+      status: "pending",
+      remaining_seconds: 240,
+    },
+  ];
+  const history = [
+    {
+      timestamp: new Date().toISOString(),
+      action: "demo_ready",
+      ok: true,
+      status: "ok",
+      source: "demo",
+      message: translate(lang, "demo_hist_ready"),
+    },
+  ];
+
+  function setLang(nextLang) {
+    if (nextLang === "pt" || nextLang === "en") {
+      lang = nextLang;
+    }
+  }
+
+  function formatApproval(item) {
+    return {
+      id: item.id,
+      title: translate(lang, item.titleKey),
+      detail: translate(lang, item.detailKey),
+      critical: item.critical,
+      status: item.status,
+      remaining_seconds: item.remaining_seconds,
+    };
+  }
+
+  function getPending() {
+    return approvals.filter((item) => item.status === "pending");
+  }
+
+  function pushHistory(action, ok, message) {
+    history.unshift({
+      timestamp: new Date().toISOString(),
+      action,
+      ok: Boolean(ok),
+      status: ok ? "ok" : "error",
+      source: "watch",
+      message,
+    });
+    if (history.length > 20) {
+      history.length = 20;
+    }
+  }
+
+  function getStatusData() {
+    const pending = getPending();
+    const active = pending.length ? formatApproval(pending[0]) : null;
+    return {
+      ok: true,
+      demo_mode: true,
+      paused,
+      message: paused ? translate(lang, "demo_paused_msg") : translate(lang, "demo_ready_msg"),
+      server_time: new Date().toISOString(),
+      pending_count: pending.length,
+      active_approval: active,
+      stats: {
+        confirmed_total: confirmedTotal,
+        cancelled_total: cancelledTotal,
+      },
+    };
+  }
+
+  return {
+    setLang,
+    getStatus(reqLang = null) {
+      setLang(reqLang);
+      return { ok: true, statusCode: 200, latencyMs: 12, message: "OK", data: getStatusData() };
+    },
+    getHistory(limit = 10, reqLang = null) {
+      setLang(reqLang);
+      const cap = Math.max(1, Math.min(20, Number(limit) || 10));
+      return {
+        ok: true,
+        statusCode: 200,
+        latencyMs: 10,
+        message: "OK",
+        data: { ok: true, items: history.slice(0, cap) },
+      };
+    },
+    testConnection(reqLang = null) {
+      setLang(reqLang);
+      const msg = translate(lang, "demo_ping_msg");
+      pushHistory(ACTIONS.PING, true, msg);
+      return {
+        ok: true,
+        statusCode: 200,
+        latencyMs: 12,
+        message: msg,
+        data: { ok: true, message: msg },
+      };
+    },
+    sendCommand(action, approvalId = null, reqLang = null) {
+      setLang(reqLang);
+      if (action === ACTIONS.PAUSE) {
+        paused = true;
+        const msg = translate(lang, "demo_paused_ok");
+        pushHistory(ACTIONS.PAUSE, true, msg);
+        return {
+          ok: true,
+          statusCode: 200,
+          latencyMs: 12,
+          message: msg,
+          refreshedStatus: getStatusData(),
+        };
+      }
+      if (action === ACTIONS.RESUME) {
+        paused = false;
+        const msg = translate(lang, "demo_resumed_ok");
+        pushHistory(ACTIONS.RESUME, true, msg);
+        return {
+          ok: true,
+          statusCode: 200,
+          latencyMs: 12,
+          message: msg,
+          refreshedStatus: getStatusData(),
+        };
+      }
+      if (action === ACTIONS.AGY_STATUS) {
+        const msg = translate(lang, "demo_status_ok");
+        pushHistory(ACTIONS.AGY_STATUS, true, msg);
+        return {
+          ok: true,
+          statusCode: 200,
+          latencyMs: 12,
+          message: msg,
+          data: { ok: true, message: msg },
+        };
+      }
+      if (action === ACTIONS.CONFIRM || action === ACTIONS.CANCEL) {
+        const pending = getPending();
+        const target = approvalId
+          ? pending.find((a) => a.id === approvalId)
+          : pending[0];
+        if (target) {
+          target.status = action === ACTIONS.CONFIRM ? "confirmed" : "cancelled";
+          if (action === ACTIONS.CONFIRM) {
+            confirmedTotal += 1;
+          } else {
+            cancelledTotal += 1;
+          }
+          const title = translate(lang, target.titleKey);
+          const histMsg = translate(
+            lang,
+            action === ACTIONS.CONFIRM ? "demo_confirmed_hist" : "demo_cancelled_hist",
+            { title }
+          );
+          pushHistory(action, true, histMsg);
+          return {
+            ok: true,
+            statusCode: 200,
+            latencyMs: 14,
+            message: translate(lang, action === ACTIONS.CONFIRM ? "demo_confirmed" : "demo_cancelled"),
+            refreshedStatus: getStatusData(),
+          };
+        }
+        return {
+          ok: true,
+          statusCode: 200,
+          latencyMs: 10,
+          message: translate(lang, "no_pending"),
+          refreshedStatus: getStatusData(),
+        };
+      }
+      return {
+        ok: true,
+        statusCode: 200,
+        latencyMs: 10,
+        message: "OK",
+        data: getStatusData(),
+      };
+    },
+  };
 }
 
 export function truncateWatchText(text, maxLen = 42) {
