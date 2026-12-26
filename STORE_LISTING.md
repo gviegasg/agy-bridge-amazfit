@@ -39,8 +39,8 @@ O **AGY Bridge** conecta seu smartwatch Amazfit (Zepp OS 2.0–5.0) ao seu compu
 - **Modo Demonstração offline:** experimente todas as telas e fluxos imediatamente, mesmo antes de configurar o servidor Python no PC.
 - **Compatível com 21 modelos Amazfit:** layout responsivo para telas quadradas (GTS 4, Active, Active 2 Square, Bip 5/6, Cheetah Square) e redondas (GTR 4, Balance, Balance 2, T-Rex 3/Pro/Ultra, Active 2/3 Round, Active Edge).
 
-**Requisito para uso conectado:**  
-Execute o servidor companion open-source (Python 3 puro, sem dependências externas) disponível em:  
+**Requisito para uso conectado (instalação em 1 comando no PC):**  
+Execute o servidor companion open-source (Python 3 puro, sem dependências externas, instalador automático para Linux, macOS e Windows + Skill pronta do Antigravity) disponível em:  
 https://github.com/gviegasg/agy-bridge-amazfit
 
 ---
@@ -63,7 +63,8 @@ Approve actions, monitor status, and control your Antigravity workflow from your
 - **Offline Demo Mode:** Works right out of the box with interactive sample approvals (normal + critical 2-tap) so you can test every feature before connecting your PC.
 - **Multi-Device Responsive Layout:** Supports 21 Amazfit square and round watch models.
 
-**Companion Server (Open Source, Zero External Dependencies):**  
+**Companion Server (1-Command Setup, Open Source, Zero Dependencies):**  
+One-command installer for Linux, macOS, Windows, and `pipx` — plus a ready-to-use Google Antigravity Skill — hosted at:  
 https://github.com/gviegasg/agy-bridge-amazfit
 
 ---

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import os
+import secrets
 import socket
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -52,6 +54,70 @@ def detect_local_ip() -> str:
         pass
 
     return "127.0.0.1"
+
+
+def detect_tailscale_ip() -> str | None:
+    """Detecta o IPv4 do Tailscale (100.x.y.z) caso o cliente esteja conectado."""
+    try:
+        proc = subprocess.run(
+            ["tailscale", "ip", "-4"],
+            capture_output=True,
+            text=True,
+            timeout=0.6,
+            check=False,
+        )
+        if proc.returncode == 0:
+            for line in proc.stdout.splitlines():
+                candidate = line.strip()
+                if candidate and candidate.startswith("100."):
+                    return candidate
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return None
+
+
+def resolve_default_env_path() -> Path:
+    """Resolve o caminho padrao do .env (suporta repo local e instalacao global)."""
+    explicit = os.environ.get("AGY_BRIDGE_ENV_FILE", "").strip()
+    if explicit:
+        return Path(explicit).expanduser()
+    cwd_env = Path.cwd() / ".env"
+    if cwd_env.is_file():
+        return cwd_env
+    project_root = Path(__file__).resolve().parent.parent
+    repo_env = project_root / ".env"
+    if repo_env.is_file() or (project_root / "server" / "bridge_server.py").is_file() and os.access(project_root, os.W_OK):
+        return repo_env
+    home_dir = Path.home() / ".agy-bridge"
+    return home_dir / ".env"
+
+
+def ensure_first_run_env(env_path: str | Path | None = None) -> tuple[Path, bool]:
+    """Cria automaticamente um .env seguro na primeira execucao se nao houver token configurado."""
+    target = Path(env_path) if env_path is not None else resolve_default_env_path()
+    if target.is_file() or os.environ.get("AGY_BRIDGE_TOKEN", "").strip():
+        return target, False
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    token = secrets.token_urlsafe(24)
+    ntfy_topic = f"agy-{secrets.token_hex(12)}"
+    data_file = str(target.parent / "bridge_state.json")
+    content = (
+        "# Gerado automaticamente na primeira execucao do AGY Bridge\n"
+        "AGY_BRIDGE_HOST=0.0.0.0\n"
+        "AGY_BRIDGE_PORT=8765\n"
+        f"AGY_BRIDGE_TOKEN={token}\n"
+        f"AGY_BRIDGE_DATA_FILE={data_file}\n"
+        "AGY_BRIDGE_APPROVAL_TTL=300\n"
+        f"AGY_NTFY_URL=https://ntfy.sh/{ntfy_topic}\n"
+        "AGY_NTFY_PRIORITY=4\n"
+    )
+    target.write_text(content, encoding="utf-8")
+    try:
+        os.chmod(target, 0o600)
+    except OSError:
+        pass
+    return target, True
 
 
 def _int_env(name: str, default: int, minimum: int = 1) -> int:
@@ -123,8 +189,7 @@ class BridgeConfig:
         if env_file is not None:
             load_dotenv(env_file)
         else:
-            project_root = Path(__file__).resolve().parent.parent
-            load_dotenv(project_root / ".env")
+            load_dotenv(resolve_default_env_path())
 
         data_file_raw = os.environ.get("AGY_BRIDGE_DATA_FILE", "").strip()
         tls_cert = os.environ.get("AGY_BRIDGE_TLS_CERT", "").strip()

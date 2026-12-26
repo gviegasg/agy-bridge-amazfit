@@ -1,11 +1,48 @@
-# Amazfit (Zepp OS) — Antigravity Bridge (`v1.3.3`)
+# Amazfit (Zepp OS) — Antigravity Bridge (`v1.4.0`)
 
 Sistema completo ponta a ponta para controlar, monitorar e aprovar ações do ambiente **Antigravity** diretamente pelo seu smartwatch **Amazfit com Zepp OS 2.0 a 5.0** (suporte nativo verificado via `zeus build` para **21 modelos**, quadrados e redondos), desenvolvido por **gviegasg**:
 
-- **Bridge Server em Python 3 puro (`server/`)**: servidor HTTP/HTTPS concorrente (`ThreadingHTTPServer`), fila de aprovações com expiração (TTL) e *long-polling*, histórico persistente opcional, eventos em tempo real (SSE), **Push instantâneo via `ntfy` / Telegram / Webhook**, serviço automático **`systemd --user`**, conector opcional para o `ConversationService` local do Antigravity, **Painel Web com Simulador Multi-Dispositivo** e **CLI**.
-- **Mini Program Zepp OS (`zepp-app/`)**: aplicativo multi-tela com **motor de layout responsivo** (telas quadradas `390×450`, `320×380` e redondas `360×360` até `480×480` com áreas seguras circulares), **Quick Tile** (*Cartão de atalho* `app-widget` + *Widget* `secondary-widget`), tela principal limpa (`Não há pendências` quando ocioso), seção **Sobre**, confirmação em **2 toques** para ações críticas, vibração leve única (`VIBRATOR_SCENE_SHORT_LIGHT`), Side Service com `@zeppos/zml` e **Settings App** no celular.
+- **Idioma automático:** **English (`en-US`, padrão global)** e **Português (`pt-BR`/`pt-PT`)** conforme o idioma do relógio e do celular.
+- **Modo Demonstração offline integrado:** funciona imediatamente após instalar da **Zepp App Store** (`App ID 1144205`), mesmo antes de conectar o computador.
+- **Instalação em 1 comando no PC** (Linux, macOS e Windows — Python 3 puro, zero dependências externas) + **Skill pronta do Google Antigravity** (`antigravity-skill/SKILL.md`).
 
-> **Guia operacional de atualização e reinstalação:** veja [GUIA_ATUALIZACAO.md](GUIA_ATUALIZACAO.md).
+---
+
+## Instalação Rápida para Usuários da Loja (1 Comando)
+
+### 1. Instale o servidor no seu computador (Python 3.10+)
+
+**Linux / macOS:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/gviegasg/agy-bridge-amazfit/main/scripts/install.sh | bash
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/gviegasg/agy-bridge-amazfit/main/scripts/install.ps1 | iex
+```
+
+**Ou via `pipx` (qualquer sistema):**
+```bash
+pipx install git+https://github.com/gviegasg/agy-bridge-amazfit
+agy-bridge --open
+```
+
+> O instalador gera automaticamente um `.env` seguro (token aleatório forte + tópico `ntfy` privado), instala a **Skill do Antigravity** (se o Google Antigravity estiver instalado no PC) e ativa o serviço automático no Linux.
+
+### 2. Conecte seu smartwatch (3 passos, 30 segundos)
+
+1. Abra o painel local no navegador do PC: **`http://127.0.0.1:8765/`** *(ou rode `agy-bridge --open`)*.
+2. No **App Zepp** (celular), abra **AGY Bridge → Configurações (Settings)** e cole a **URL do Bridge** (Tailscale ou LAN) e o **Bearer Token** copiados com 1 clique no painel.
+3. Clique em **Enviar Teste ao Relógio** no painel e toque em **Confirmar** no pulso! *(O Modo Demonstração desliga automaticamente assim que você salva a URL/Token.)*
+
+### 3. Peça aprovações direto do Antigravity ou terminal
+
+```bash
+agy-cli ask "Aprovar deploy?" --detail "Release v1.4.0" --critical --wait
+```
+
+> **Documentação adicional:** [GUIA_ATUALIZACAO.md](GUIA_ATUALIZACAO.md) • [PRIVACY.md](PRIVACY.md) • [STORE_LISTING.md](STORE_LISTING.md) • [antigravity-skill/SKILL.md](antigravity-skill/SKILL.md)
 
 ---
 

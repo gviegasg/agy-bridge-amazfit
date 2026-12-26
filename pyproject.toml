@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agy-bridge"
+version = "1.4.0"
+description = "Self-hosted Python 3 stdlib Bridge Server & CLI for the AGY Bridge Amazfit (Zepp OS) smartwatch app"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "gviegasg", email = "vg.guilherme@gmail.com" }]
+keywords = ["amazfit", "zepp-os", "antigravity", "smartwatch", "bridge"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/gviegasg/agy-bridge-amazfit"
+Repository = "https://github.com/gviegasg/agy-bridge-amazfit"
+Issues = "https://github.com/gviegasg/agy-bridge-amazfit/issues"
+
+[project.scripts]
+agy-bridge = "server.bridge_server:main"
+agy-cli = "server.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["server*"]

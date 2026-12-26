@@ -16,18 +16,53 @@ def render_dashboard_html(
     token: str,
     version: str,
     scheme: str = "http",
+    tailscale_ip: str | None = None,
+    ntfy_topic: str = "",
 ) -> str:
     """Gera o HTML completo do painel de controle local (restrito a localhost) + simulador."""
     lan_url = f"{scheme}://{local_ip}:{port}"
-    escaped_url = html.escape(lan_url)
+    tailscale_url = f"{scheme}://{tailscale_ip}:{port}" if tailscale_ip else ""
+    preferred_url = tailscale_url or lan_url
+    escaped_url = html.escape(preferred_url)
+    escaped_lan_url = html.escape(lan_url)
+    escaped_ts_url = html.escape(tailscale_url)
+    escaped_ntfy = html.escape(ntfy_topic)
     escaped_version = html.escape(version)
     js_config = _safe_js_json(
         {
             "lanUrl": lan_url,
+            "tailscaleUrl": tailscale_url,
+            "preferredUrl": preferred_url,
+            "ntfyTopic": ntfy_topic,
             "token": token,
             "version": version,
         }
     )
+
+    ts_block = (
+        f"""<div class="kv">
+            <div class="kv-label">URL Alternativa (Wi-Fi LAN)</div>
+            <div class="kv-row">
+              <code>{escaped_lan_url}</code>
+              <button class="secondary sm" onclick="copyText(CONFIG.lanUrl, 'URL LAN copiada')">Copiar</button>
+            </div>
+          </div>"""
+        if tailscale_url
+        else ""
+    )
+    ntfy_block = (
+        f"""<div class="kv">
+            <div class="kv-label">Tópico Push (app ntfy p/ standby)</div>
+            <div class="kv-row">
+              <code>{escaped_ntfy}</code>
+              <button class="secondary sm" onclick="copyText(CONFIG.ntfyTopic, 'Tópico ntfy copiado')">Copiar</button>
+            </div>
+          </div>"""
+        if ntfy_topic
+        else ""
+    )
+    extra_grid = f'<div class="grid-2" style="margin-top:10px">{ts_block}{ntfy_block}</div>' if (ts_block or ntfy_block) else ""
+    primary_url_label = "1. URL do Bridge (Tailscale — recomendado)" if tailscale_url else "1. URL do Bridge (LAN)"
 
     return f"""<!doctype html>
 <html lang="pt-BR">
@@ -442,17 +477,17 @@ def render_dashboard_html(
   <main>
     <div class="stack">
       <section class="card">
-        <h2>Pareamento no App Zepp (Settings) <span class="subtle" id="agyBadge">Modo local</span></h2>
+        <h2>Conexão Rápida em 3 Passos (App Zepp → Settings) <span class="subtle" id="agyBadge">Modo local</span></h2>
         <div class="grid-2">
           <div class="kv">
-            <div class="kv-label">URL do Bridge (LAN)</div>
+            <div class="kv-label">{primary_url_label}</div>
             <div class="kv-row">
               <code id="lanUrlCode">{escaped_url}</code>
-              <button class="secondary sm" onclick="copyText(CONFIG.lanUrl, 'URL copiada')">Copiar</button>
+              <button class="secondary sm" onclick="copyText(CONFIG.preferredUrl, 'URL copiada')">Copiar</button>
             </div>
           </div>
           <div class="kv">
-            <div class="kv-label">Bearer Token</div>
+            <div class="kv-label">2. Bearer Token (cole no App Zepp)</div>
             <div class="kv-row">
               <code id="tokenCode">••••••••••••</code>
               <div style="display:flex;gap:6px">
@@ -461,6 +496,11 @@ def render_dashboard_html(
               </div>
             </div>
           </div>
+        </div>
+        {extra_grid}
+        <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#0d1326;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span class="subtle" id="setupStep3Label">3. Cole URL + Token nas Configurações do AGY Bridge no App Zepp e envie um teste:</span>
+          <button class="green sm" onclick="sendWelcomeTest()">Enviar Teste ao Relógio</button>
         </div>
       </section>
 
@@ -689,6 +729,16 @@ def render_dashboard_html(
       document.getElementById('watchSeenLabel').textContent = st.last_watch_seen_at
         ? ('Último sinal do relógio: ' + formatTime(st.last_watch_seen_at))
         : 'Relógio: aguardando';
+      const step3El = document.getElementById('setupStep3Label');
+      if (step3El) {{
+        if (st.last_watch_seen_at) {{
+          step3El.textContent = '3. Relógio conectado! Última sincronização às ' + formatTime(st.last_watch_seen_at);
+          step3El.style.color = '#4ade80';
+        }} else {{
+          step3El.textContent = '3. Cole URL + Token nas Configurações do AGY Bridge no App Zepp e envie um teste:';
+          step3El.style.color = '';
+        }}
+      }}
 
       document.getElementById('wConnBadge').textContent = st.paused ? '● PAUSADO' : '● ONLINE';
       document.getElementById('wConnBadge').style.color = st.paused ? '#fbbf24' : '#4ade80';
@@ -835,6 +885,26 @@ def render_dashboard_html(
         showToast(res.message || 'Push de teste enviado!');
       }} catch (err) {{
         showToast('Push: ' + err.message);
+      }}
+    }}
+
+    async function sendWelcomeTest() {{
+      try {{
+        await apiFetch('/approvals', {{
+          method: 'POST',
+          headers: authHeaders('dashboard'),
+          body: JSON.stringify({{
+            title: 'AGY Bridge conectado?',
+            detail: 'Toque em Confirmar no relogio',
+            ttl_seconds: 180,
+            critical: false,
+            source: 'dashboard',
+          }}),
+        }});
+        showToast('Teste enviado! Confirme no seu relógio Amazfit.');
+        await refreshAll();
+      }} catch (err) {{
+        showToast('Erro: ' + err.message);
       }}
     }}
 

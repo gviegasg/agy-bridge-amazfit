@@ -688,6 +688,44 @@ class StateAndAntigravityTests(unittest.TestCase):
             mock_srv.shutdown()
             mock_srv.server_close()
 
+    def test_first_run_env_bootstrap_and_dashboard_wizard(self) -> None:
+        import os
+        from server.config import ensure_first_run_env
+        from server.dashboard import render_dashboard_html
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / ".env"
+            prev_token = os.environ.pop("AGY_BRIDGE_TOKEN", None)
+            try:
+                path1, created1 = ensure_first_run_env(env_file)
+                self.assertTrue(created1)
+                self.assertEqual(path1, env_file)
+                text1 = env_file.read_text(encoding="utf-8")
+                self.assertIn("AGY_BRIDGE_TOKEN=", text1)
+                self.assertIn("AGY_NTFY_URL=https://ntfy.sh/agy-", text1)
+                self.assertEqual(os.stat(env_file).st_mode & 0o777, 0o600)
+
+                # Segunda chamada preserva .env existente sem sobrescrever
+                _, created2 = ensure_first_run_env(env_file)
+                self.assertFalse(created2)
+                self.assertEqual(env_file.read_text(encoding="utf-8"), text1)
+            finally:
+                if prev_token is not None:
+                    os.environ["AGY_BRIDGE_TOKEN"] = prev_token
+
+        html_doc = render_dashboard_html(
+            local_ip="192.168.1.50",
+            port=8765,
+            token="strong-test-token-123456",
+            version="1.4.0",
+            tailscale_ip="100.102.89.19",
+            ntfy_topic="agy-demo-topic",
+        )
+        self.assertIn("http://100.102.89.19:8765", html_doc)
+        self.assertIn("http://192.168.1.50:8765", html_doc)
+        self.assertIn("agy-demo-topic", html_doc)
+        self.assertIn("Enviar Teste ao Relógio", html_doc)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

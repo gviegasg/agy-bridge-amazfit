@@ -186,6 +186,8 @@ Expansão do Mini Program (`zepp-app/`) e do Simulador Web para suportar automat
   Aplicar novo logo nos 10 targets (`icon.png`, `preview_en-US.png`, `preview_pt-BR.png`), configurar `appId: 1144205` e `vender: "gviegasg"`, e adicionar tradução automática via `@zos/settings` (`getLanguage()`) + `shared/i18n.js`.
 - [x] **Tarefa 30 — Modo Demonstração Offline, `PRIVACY.md`, `STORE_LISTING.md` e Vídeo Demonstrativo em Inglês**
   Implementar Modo Demo offline automático para o revisor da Zepp, redigir Política de Privacidade bilíngue, guia de submissão e gerar vídeo demonstrativo HD (`1280×720`) e 6 screenshots em inglês.
+- [x] **Tarefa 31 — Onboarding Zero-Atrito (`scripts/install.sh`, `scripts/install.ps1`, `pyproject.toml`, `antigravity-skill/SKILL.md`, Assistente 3 Passos no Dashboard)**
+  Adicionar bootstrap automático de `.env` seguro na primeira execução, detecção automática de Tailscale, Assistente de Conexão em 3 Passos no Painel Web local, instaladores de 1 comando (Linux/macOS/Windows/`pipx`) e Skill oficial pronta do Google Antigravity.
 
 
 

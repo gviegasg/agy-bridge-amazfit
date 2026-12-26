@@ -23,8 +23,8 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from server.antigravity_client import AntigravityClient
-from server.config import BridgeConfig, detect_local_ip
-from server.notifier import PushNotifier
+from server.config import BridgeConfig, detect_local_ip, detect_tailscale_ip, ensure_first_run_env
+from server.notifier import PushNotifier, split_ntfy_url
 from server.security import (
     AuthRateLimiter,
     is_allowed_local_origin,
@@ -505,12 +505,21 @@ class BridgeRequestHandler(BaseHTTPRequestHandler):
         try:
             from server.dashboard import render_dashboard_html
 
+            ntfy_topic = ""
+            if self.server.config.ntfy_url:
+                try:
+                    _, ntfy_topic = split_ntfy_url(self.server.config.ntfy_url)
+                except ValueError:
+                    ntfy_topic = ""
+
             html = render_dashboard_html(
                 local_ip=detect_local_ip(),
                 port=self.server.server_port,
                 token=self.server.config.token,
                 version=BRIDGE_VERSION,
                 scheme=self._scheme,
+                tailscale_ip=detect_tailscale_ip(),
+                ntfy_topic=ntfy_topic,
             )
             self._send_html(200, html)
         except ImportError:
@@ -566,13 +575,19 @@ def create_server(
     return srv
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    import webbrowser
+
+    args = argv if argv is not None else sys.argv[1:]
+    open_browser = "--open" in args
+
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%H:%M:%S",
     )
-    cfg = BridgeConfig.from_env()
+    env_path, created_env = ensure_first_run_env()
+    cfg = BridgeConfig.from_env(env_file=env_path if env_path.is_file() else None)
     ok_token, reason = validate_token_for_bind(
         host=cfg.host,
         token=cfg.token,
@@ -584,8 +599,10 @@ def main() -> int:
 
     server = create_server(config=cfg)
     local_ip = detect_local_ip()
+    ts_ip = detect_tailscale_ip()
     actual_port = server.server_port
     scheme = "https" if cfg.tls_enabled else "http"
+    dashboard_url = f"{scheme}://127.0.0.1:{actual_port}/"
 
     def _handle_signal(signum: int, _frame: Any) -> None:
         logger.info("Encerrando AGY Bridge (sinal %s)...", signum)
@@ -596,14 +613,21 @@ def main() -> int:
     print("=" * 66)
     print(f"  Amazfit (Zepp OS) — Antigravity Bridge v{BRIDGE_VERSION}")
     print("=" * 66)
-    print(f"  Painel Web local : {scheme}://127.0.0.1:{actual_port}/  (restrito a localhost)")
+    if created_env:
+        print(f"  Primeiro acesso  : .env seguro gerado em {env_path}")
+    print(f"  Painel Web local : {dashboard_url}  (restrito a localhost)")
     print(f"  URL p/ App Zepp  : {scheme}://{local_ip}:{actual_port}")
-    print(f"  Bearer Token     : {_mask_token(cfg.token)} (visivel no Painel Web local)")
+    if ts_ip:
+        print(f"  URL Tailscale    : {scheme}://{ts_ip}:{actual_port}  (recomendado)")
+    print(f"  Bearer Token     : {_mask_token(cfg.token)} (copie no Painel Web local)")
     print(f"  Transporte       : {'HTTPS (TLS 1.2+)' if cfg.tls_enabled else 'HTTP LAN (use apenas em Wi-Fi privado ou via Tailscale/TLS)'}")
     push_channels = ", ".join(server.notifier.channels())
     print(f"  Push Notifier    : {push_channels + ' (ativo)' if push_channels else 'Desativado (rode python3 scripts/init_env.py --add-ntfy)'}")
     print(f"  Antigravity LS   : {'Conectavel (' + cfg.antigravity_ls_address + ')' if server.antigravity.configured else 'Modo standalone'}")
     print("=" * 66)
+
+    if open_browser:
+        threading.Timer(0.6, lambda: webbrowser.open(dashboard_url)).start()
 
     try:
         server.serve_forever()
