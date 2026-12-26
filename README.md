@@ -1,9 +1,11 @@
-# Amazfit (Zepp OS) — Antigravity Bridge
+# Amazfit (Zepp OS) — Antigravity Bridge (`v1.3.3`)
 
-Sistema completo ponta a ponta para controlar, monitorar e aprovar ações do ambiente **Antigravity** diretamente pelo seu smartwatch **Amazfit com Zepp OS 2.0 a 5.0** (suporte nativo verificado via `zeus build` para **21 modelos**, quadrados e redondos), composto por:
+Sistema completo ponta a ponta para controlar, monitorar e aprovar ações do ambiente **Antigravity** diretamente pelo seu smartwatch **Amazfit com Zepp OS 2.0 a 5.0** (suporte nativo verificado via `zeus build` para **21 modelos**, quadrados e redondos), desenvolvido por **gviegasg**:
 
-- **Bridge Server em Python 3 puro (`server/`)**: servidor HTTP concorrente (`ThreadingHTTPServer`), fila de aprovações com expiração (TTL) e *long-polling*, histórico persistente opcional, eventos em tempo real (SSE), conector opcional para o `ConversationService` local do Antigravity, **Painel Web com Simulador Multi-Dispositivo** e **CLI**.
-- **Mini Program Zepp OS (`zepp-app/`)**: aplicativo multi-tela com **motor de layout responsivo** (telas quadradas `390×450`, `320×380` e redondas `360×360` até `480×480` com áreas seguras circulares), Side Service com `@zeppos/zml` (`app-side/index.js`) e **Settings App** no celular (`setting/index.js`) para configurar IP e Token sem editar código.
+- **Bridge Server em Python 3 puro (`server/`)**: servidor HTTP/HTTPS concorrente (`ThreadingHTTPServer`), fila de aprovações com expiração (TTL) e *long-polling*, histórico persistente opcional, eventos em tempo real (SSE), **Push instantâneo via `ntfy` / Telegram / Webhook**, serviço automático **`systemd --user`**, conector opcional para o `ConversationService` local do Antigravity, **Painel Web com Simulador Multi-Dispositivo** e **CLI**.
+- **Mini Program Zepp OS (`zepp-app/`)**: aplicativo multi-tela com **motor de layout responsivo** (telas quadradas `390×450`, `320×380` e redondas `360×360` até `480×480` com áreas seguras circulares), **Quick Tile** (*Cartão de atalho* `app-widget` + *Widget* `secondary-widget`), tela principal limpa (`Não há pendências` quando ocioso), seção **Sobre**, confirmação em **2 toques** para ações críticas, vibração leve única (`VIBRATOR_SCENE_SHORT_LIGHT`), Side Service com `@zeppos/zml` e **Settings App** no celular.
+
+> **Guia operacional de atualização e reinstalação:** veja [GUIA_ATUALIZACAO.md](GUIA_ATUALIZACAO.md).
 
 ---
 
@@ -48,34 +50,44 @@ Bridge Server Python (server/bridge_server.py — porta 8765)
 ```text
 .
 ├── plan.md                         # Escopo completo e checklist de execução
+├── GUIA_ATUALIZACAO.md             # Passo a passo de todas as etapas de atualização
 ├── .env.example                    # Exemplo de variáveis de ambiente
 ├── README.md                       # Documentação de uso e referência
+├── deploy/
+│   └── agy-bridge.service          # Unit file systemd --user (inicialização automática)
 ├── server/
-│   ├── bridge_server.py            # Servidor HTTP concorrente + REST + SSE
+│   ├── bridge_server.py            # Servidor HTTP/HTTPS concorrente + REST + SSE
 │   ├── config.py                   # Carregamento de .env/env vars e detecção de IP LAN
+│   ├── security.py                 # Rate limiter, anti-DNS Rebinding, CSP e sanitização
+│   ├── notifier.py                 # Push instantâneo via ntfy, Telegram e Webhook
 │   ├── state.py                    # Estado thread-safe, fila de aprovações e histórico
 │   ├── antigravity_client.py       # Conector opcional para ConversationService
-│   ├── dashboard.py                # Painel Web local + Simulador Interativo do GTS 4
-│   └── cli.py                      # Utilitário de linha de comando (ask --wait, status, etc.)
+│   ├── dashboard.py                # Painel Web local + Simulador Interativo Multi-Dispositivo
+│   └── cli.py                      # Utilitário de linha de comando (ask --wait, notify-test, etc.)
 ├── zepp-app/
-│   ├── app.json                    # Manifesto multi-target (6 famílias / 21 modelos Zepp OS)
-│   ├── package.json                # Dependência @zeppos/zml, @zeppos/zeus-cli e flag zeppos: true
+│   ├── app.json                    # Manifesto multi-target (10 targets / 21 modelos Zepp OS)
+│   ├── package.json                # Dependências @zeppos/zml (0.0.27) e @zeppos/zeus-cli
 │   ├── app.js                      # BaseApp (estado global entre páginas)
-│   ├── assets/<target>/icon.png    # Ícone oficial 248×248 RGBA para cada família de tela
-│   ├── shared/protocol.js          # Normalização de URL/Token e formatadores
+│   ├── assets/<target>/            # Ícone 248×248 RGBA e preview_pt-BR.png por target
+│   ├── shared/protocol.js          # Versão, metadados, normalização de URL/Token e 2-toques
 │   ├── shared/layout.js            # Motor de layout responsivo (quadrado e círculo seguro)
 │   ├── utils/device.js             # Detecção de tela via @zos/device (getDeviceInfo)
-│   ├── utils/haptics.js            # Feedback háptico (@zos/sensor Vibrator)
+│   ├── utils/haptics.js            # Feedback háptico (1 pulso leve via @zos/sensor Vibrator)
 │   ├── app-side/index.js           # Side Service (BaseSideService + Zepp fetch)
-│   ├── setting/index.js            # Configurações no App Zepp mobile
+│   ├── setting/index.js            # Configurações no App Zepp mobile (incl. cartão Sobre)
+│   ├── app-widget/index.js         # Cartão de Atalho (deslizar p/ direita na tela inicial)
+│   ├── secondary-widget/index.js   # Widget / Acesso Rápido (deslizar p/ esquerda)
 │   └── page/
-│       ├── index.js                # Dashboard principal responsivo (Status, Confirmar, Cancelar)
-│       ├── actions.js              # Ações rápidas (Ping, Pausar/Retomar, Status AGY)
-│       └── history.js              # Histórico recente adaptativo (3 ou 4 linhas)
+│       ├── index.js                # Tela principal (oculta botões se não houver pendências)
+│       ├── actions.js              # Ações rápidas (Ping, Pausar/Retomar, Status AGY, Sobre)
+│       ├── history.js              # Histórico recente adaptativo (3 ou 4 linhas)
+│       └── about.js                # Tela Sobre (versão e desenvolvedor)
 ├── tests/
-│   └── test_bridge_server.py       # Testes unitários e de integração (Python unittest)
+│   └── test_bridge_server.py       # 20 testes unitários e de integração (Python unittest)
 └── scripts/
-    └── validate_zepp_app.mjs       # Validador do manifesto, ícone, sintaxe ESM e protocolo
+    ├── init_env.py                 # Gerador seguro de .env (token forte + --add-ntfy)
+    ├── install_service.sh          # Instalador do serviço systemd --user
+    └── validate_zepp_app.mjs       # Validador de manifesto, widgets, ESM e prova geométrica
 ```
 
 ---
@@ -90,11 +102,19 @@ Não requer dependências externas (apenas Python 3.10+):
 python3 server/bridge_server.py
 ```
 
-Opcionalmente (recomendado antes de usar na rede Wi-Fi), gere um `.env` com **token aleatório seguro** (`chmod 0600`) e persistência automática:
+Opcionalmente (recomendado antes de usar na rede Wi-Fi ou via Tailscale), gere um `.env` com **token aleatório seguro** (`chmod 0600`), adicione `ntfy` e ative o serviço automático em segundo plano (`systemd --user`):
 
 ```bash
 python3 scripts/init_env.py
-python3 server/bridge_server.py
+python3 scripts/init_env.py --add-ntfy
+./scripts/install_service.sh
+```
+
+Para gerenciar o serviço depois de instalado:
+```bash
+systemctl --user status agy-bridge.service
+systemctl --user restart agy-bridge.service
+journalctl --user -u agy-bridge.service -f
 ```
 
 Ou copie `.env.example` manualmente caso queira personalizar cada variável.
@@ -127,28 +147,27 @@ python3 server/cli.py history --limit 10
    cd zepp-app
    npm install
    ```
-2. Compile o pacote `.zab` (`npm run build`) ou gere o preview/QR Code (`npm run preview:gts4` ou escolha outro target):
+2. Instale diretamente no relógio via **`zeus bridge`** (método recomendado quando o Wi-Fi possui *AP Isolation*) ou gere o build `.zab`:
    ```bash
-   # Build de produção (.zab em zepp-app/dist/):
+   # Instalação direta no GTS 4 via Zeus Bridge (com App Zepp aberto em Modo Desenvolvedor):
+   nvm use 22
+   cd zepp-app
+   npx zeus bridge
+   # Dentro do prompt bridge$:
+   #   connect
+   #   install --target gts-4
+
+   # Build completo de produção (.zab em zepp-app/dist/):
    npm run build
-
-   # Preview local via QR Code na LAN (sem precisar de login em nuvem) para GTS 4:
-   npm run preview:gts4
-
-   # Exemplo para Balance / Cheetah Pro / T-Rex 3:
-   npx zeus preview --local --target round-480-nxp
-
-   # Exemplo para Balance 2 / T-Rex 3 Pro (48mm) / Active Max / Ultra 2:
-   npx zeus preview --local --target round-480-zps
-
-   # Exemplo para GTR 4:
-   npx zeus preview --local --target round-466-nxp
    ```
-3. No smartphone, abra o app **Zepp** com o **Modo Desenvolvedor** ativado e escaneie o QR Code para instalar no **Amazfit GTS 4**.
+3. Para adicionar o **Atalho Rápido** na tela inicial do GTS 4:
+   - **Cartão de atalho (deslizar para a direita):** *App Zepp → GTS 4 → Configurações do relógio → Cartões de atalho → AGY Bridge*.
+   - **Widget (deslizar para a esquerda):** *App Zepp → GTS 4 → Configurações do relógio → Widgets / Aplicativos de acesso rápido → AGY Bridge*.
 4. Ainda no app **Zepp**, abra as **Configurações (Settings)** do mini-app **AGY Bridge** e informe:
-   - **URL do Servidor Bridge**: `http://<IP-DO-PC>:8765`
-   - **Bearer Token**: o mesmo valor de `AGY_BRIDGE_TOKEN` (padrão `dev-token-123` ou o token gerado por `scripts/init_env.py`)
-   - **Timeout de Rede**, **Vibração** e **Auto-atualização (5s)**: ajuste conforme preferência *(com a auto-atualização ativa, novas solicitações enviadas pelo PC aparecem automaticamente no pulso com alerta háptico único)*.
+   - **URL do Servidor Bridge**: `http://<IP-TAILSCALE-OU-LAN>:8765`
+   - **Bearer Token**: o mesmo valor de `AGY_BRIDGE_TOKEN` do `.env`
+   - **Timeout de Rede**, **Vibração** e **Auto-atualização (5s)**: ajuste conforme preferência.
+   *(Se usar Tailscale no Android e a página de Configurações não abrir, desative "Use Tailscale DNS" no app Tailscale.)*
 
 > **Dica:** Você não precisa mais editar o IP manualmente no código JavaScript — basta alterar nas Configurações do app Zepp no celular.
 
